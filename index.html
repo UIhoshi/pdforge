@@ -1,0 +1,121 @@
+<!--
+MANDATORY LOGIC GATE
+
+Before making changes here, read `AGENTS.md` and `README.md` first.
+Then follow the repository-declared logic entry chain (L1/L2/L3).
+
+This is a LIGHTWEIGHT tool. Do not introduce external dependencies or 
+complex features without explicit L1-level architectural approval.
+
+Do not start implementation before the startup loop is complete.
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Tool - Deep Offline Worker Edition</title>
+    <!-- Styles -->
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+    <div id="drop-zone-overlay"><h1 id="ui-dropHint">Release to add PDFs</h1></div>
+
+    <div class="sidebar">
+        <div class="header">
+            <h2 id="ui-title">PDF Tool</h2>
+            <select id="langSelect" onchange="handleChangeLang(this.value)">
+                <option value="zh">简体中文</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+            </select>
+        </div>
+
+        <button class="btn btn-add" id="ui-addBtn" onclick="document.getElementById('fileInput').click()">+ Add PDF</button>
+        <input type="file" id="fileInput" accept=".pdf" style="display:none" multiple onchange="handleFileSelect(this)">
+
+        <div id="fileList"></div>
+
+        <div class="runtime-panel" id="runtimePanel">
+            <div class="runtime-title" id="ui-runtimeTitle">Runtime</div>
+            <div class="runtime-row"><span id="ui-runtimeTargetLabel">Target</span><strong id="runtimeTargetValue">-</strong></div>
+            <div class="runtime-row"><span id="ui-runtimeShellLabel">Shell</span><strong id="runtimeShellValue">-</strong></div>
+            <div class="runtime-row"><span id="ui-runtimeStrategyLabel">Preview</span><strong id="runtimeStrategyValue">-</strong></div>
+            <div class="runtime-row"><span id="ui-runtimeEngineLabel">Engine</span><strong id="runtimeEngineValue">-</strong></div>
+        </div>
+
+        <div class="mode-tabs">
+            <div class="tab active" id="tabMerge" onclick="handleSwitchMode('merge')">🔗 Merge</div>
+            <div class="tab" id="tabSplit" onclick="handleSwitchMode('split')">✂️ Split</div>
+        </div>
+
+        <div class="controls">
+            <div id="modeInstruction" class="instruction">...</div>
+            <div id="advancedHint" class="sub-instruction"></div>
+
+            <div id="rangeControlGroup" class="control-group">
+                <label id="ui-rangeLabel" style="font-size:0.85rem; font-weight:bold; display: block; margin-bottom: 5px;"></label>
+                <input type="text" id="rangeInput" placeholder="e.g. 1-3, 5">
+            </div>
+
+            <div class="control-group" id="advancedControlGroup">
+                <label id="ui-deleteLabel" for="deletePagesInput" style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:5px;">Delete Pages</label>
+                <input type="text" id="deletePagesInput" placeholder="e.g. 2-5, 8-10">
+            </div>
+
+            <div class="control-group" id="securityControlGroup">
+                <label id="ui-passwordLabel" for="passwordInput" style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:5px;">Open Password</label>
+                <input type="password" id="passwordInput" placeholder="Optional password" disabled>
+                <div id="passwordHint" class="field-hint"></div>
+            </div>
+
+            <button class="btn btn-main" id="ui-previewBtn" onclick="handleProcess(false)">Preview</button>
+            <div class="action-row">
+                <button class="btn btn-secondary" id="ui-openTabBtn" onclick="handleOpenCurrentPreviewInNewTab()">Open in New Tab</button>
+                <button class="btn btn-download" id="ui-downloadBtn" onclick="handleProcess(true)">Download</button>
+            </div>
+            <div id="status"></div>
+        </div>
+    </div>
+
+    <div class="preview-area">
+        <div id="resultBar" class="result-bar"></div>
+        <div id="previewStatusBanner" class="preview-banner"></div>
+        <div id="thumbStripShell" class="thumb-strip-shell">
+            <div class="thumb-strip-toolbar">
+                <button class="btn btn-mini btn-secondary" id="ui-toggleThumbStripBtn" onclick="handleToggleThumbnailStrip()">进入缩略图模式</button>
+                <div id="thumbStripActionGroup" class="thumb-strip-actions">
+                    <button class="btn btn-mini btn-danger" id="ui-deleteSelectedBtn" onclick="handleDeleteSelectedThumbnails()">删除已选页</button>
+                    <button class="btn btn-mini btn-secondary" id="ui-rotateSelectedCwBtn" onclick="handleRotateSelectedThumbnails(90)">顺时针旋转 +90°</button>
+                    <button class="btn btn-mini btn-secondary" id="ui-rotateSelectedCcwBtn" onclick="handleRotateSelectedThumbnails(-90)">逆时针旋转 -90°</button>
+                    <button class="btn btn-mini btn-secondary" id="ui-clearSelectedBtn" onclick="handleClearThumbnailSelection()">清除选择</button>
+                </div>
+                <span id="thumbStripSelectionSummary" class="thumb-strip-summary"></span>
+            </div>
+            <div id="thumbStripHint" class="thumb-strip-hint"></div>
+            <div id="thumbStrip" class="thumb-strip"></div>
+        </div>
+        <div id="thumbStripContextMenu" class="thumb-strip-context-menu">
+            <button id="ui-contextDelete" onclick="handleDeleteSelectedThumbnails()">删除已选页</button>
+            <button id="ui-contextRotateCw" onclick="handleRotateSelectedThumbnails(90)">顺时针旋转已选页 +90°</button>
+            <button id="ui-contextRotateCcw" onclick="handleRotateSelectedThumbnails(-90)">逆时针旋转已选页 -90°</button>
+            <button id="ui-contextClear" onclick="handleClearThumbnailSelection()">清除选择</button>
+        </div>
+        <div id="emptyHint" class="placeholder">
+            <p style="font-size: 4rem; margin: 0;">📄</p>
+            <p id="ui-empty">Drag PDFs anywhere to add</p>
+        </div>
+        <iframe id="pdfPreview" title="PDF Preview"></iframe>
+    </div>
+
+    <!-- Scripts -->
+    <script src="assets/lib/pdfjs-legacy/build/pdf.js"></script>
+    <script src="assets/js/pdf-thumbnail-runtime.js"></script>
+    <script src="assets/js/i18n.js"></script>
+    <script src="assets/js/workers/pdf.worker.js"></script>
+    <script src="assets/js/runtime-profile.js"></script>
+    <script src="assets/js/core.js"></script>
+    <script src="assets/js/ui.js"></script>
+</body>
+</html>
