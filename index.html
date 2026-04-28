@@ -14,7 +14,7 @@ Do not start implementation before the startup loop is complete.
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PDF Tool - Deep Offline Worker Edition</title>
+    <title>Offline PDF Toolkit</title>
     <!-- Styles -->
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -29,21 +29,27 @@ Do not start implementation before the startup loop is complete.
                 <option value="zh">简体中文</option>
                 <option value="en">English</option>
                 <option value="ja">日本語</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="pt">Português</option>
+                <option value="ru">Русский</option>
             </select>
         </div>
 
         <button class="btn btn-add" id="ui-addBtn" onclick="document.getElementById('fileInput').click()">+ Add PDF</button>
         <input type="file" id="fileInput" accept=".pdf" style="display:none" multiple onchange="handleFileSelect(this)">
 
-        <div id="fileList"></div>
-
-        <div class="runtime-panel" id="runtimePanel">
-            <div class="runtime-title" id="ui-runtimeTitle">Runtime</div>
-            <div class="runtime-row"><span id="ui-runtimeTargetLabel">Target</span><strong id="runtimeTargetValue">-</strong></div>
-            <div class="runtime-row"><span id="ui-runtimeShellLabel">Shell</span><strong id="runtimeShellValue">-</strong></div>
-            <div class="runtime-row"><span id="ui-runtimeStrategyLabel">Preview</span><strong id="runtimeStrategyValue">-</strong></div>
-            <div class="runtime-row"><span id="ui-runtimeEngineLabel">Engine</span><strong id="runtimeEngineValue">-</strong></div>
+        <div id="desktopDefaultPrompt" class="desktop-default-prompt" style="display:none">
+            <div id="ui-defaultPromptTitle" class="desktop-default-title">将本工具设为默认 PDF 打开方式？</div>
+            <div id="ui-defaultPromptBody" class="desktop-default-body">仅在桌面版本显示。设置后可直接双击 PDF 进入当前工具。</div>
+            <div class="desktop-default-actions">
+                <button class="btn btn-mini btn-secondary" id="ui-defaultPromptLaterBtn" type="button">稍后</button>
+                <button class="btn btn-mini btn-main" id="ui-defaultPromptActionBtn" type="button">去设置</button>
+            </div>
         </div>
+
+        <div id="fileList"></div>
 
         <div class="mode-tabs">
             <div class="tab active" id="tabMerge" onclick="handleSwitchMode('merge')">🔗 Merge</div>
@@ -65,8 +71,8 @@ Do not start implementation before the startup loop is complete.
             </div>
 
             <div class="control-group" id="securityControlGroup">
-                <label id="ui-passwordLabel" for="passwordInput" style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:5px;">Open Password</label>
-                <input type="password" id="passwordInput" placeholder="Optional password" disabled>
+                <label id="ui-passwordLabel" for="passwordInput" style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:5px;">Output Open Password</label>
+                <input type="password" id="passwordInput" placeholder="Reserved for future encrypted export support">
                 <div id="passwordHint" class="field-hint"></div>
             </div>
 
@@ -85,15 +91,16 @@ Do not start implementation before the startup loop is complete.
         <div id="thumbStripShell" class="thumb-strip-shell">
             <div class="thumb-strip-toolbar">
                 <button class="btn btn-mini btn-secondary" id="ui-toggleThumbStripBtn" onclick="handleToggleThumbnailStrip()">进入缩略图模式</button>
+                <div id="thumbStripHint" class="thumb-strip-hint"></div>
                 <div id="thumbStripActionGroup" class="thumb-strip-actions">
                     <button class="btn btn-mini btn-danger" id="ui-deleteSelectedBtn" onclick="handleDeleteSelectedThumbnails()">删除已选页</button>
+                    <button class="btn btn-mini btn-secondary" id="ui-undoDeleteBtn" onclick="handleUndoDeleteThumbnails()">撤销删除</button>
                     <button class="btn btn-mini btn-secondary" id="ui-rotateSelectedCwBtn" onclick="handleRotateSelectedThumbnails(90)">顺时针旋转 +90°</button>
                     <button class="btn btn-mini btn-secondary" id="ui-rotateSelectedCcwBtn" onclick="handleRotateSelectedThumbnails(-90)">逆时针旋转 -90°</button>
                     <button class="btn btn-mini btn-secondary" id="ui-clearSelectedBtn" onclick="handleClearThumbnailSelection()">清除选择</button>
                 </div>
                 <span id="thumbStripSelectionSummary" class="thumb-strip-summary"></span>
             </div>
-            <div id="thumbStripHint" class="thumb-strip-hint"></div>
             <div id="thumbStrip" class="thumb-strip"></div>
         </div>
         <div id="thumbStripContextMenu" class="thumb-strip-context-menu">
@@ -107,6 +114,25 @@ Do not start implementation before the startup loop is complete.
             <p id="ui-empty">Drag PDFs anywhere to add</p>
         </div>
         <iframe id="pdfPreview" title="PDF Preview"></iframe>
+    </div>
+
+    <div id="passwordModal" class="password-modal" aria-hidden="true">
+        <div class="password-modal-backdrop"></div>
+        <div class="password-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ui-passwordModalTitle">
+            <div class="password-modal-header">
+                <div id="ui-passwordModalTitle" class="password-modal-title">输入源 PDF 密码</div>
+                <div id="ui-passwordModalFileName" class="password-modal-file">combined.pdf</div>
+            </div>
+            <div id="ui-passwordModalHint" class="password-modal-hint">请输入该源 PDF 的打开密码：</div>
+            <div class="password-modal-input-wrap">
+                <input type="password" id="passwordModalInput" class="password-modal-input" autocomplete="current-password">
+                <button id="ui-passwordModalToggleBtn" class="password-modal-toggle" type="button" aria-label="Toggle password visibility">👁</button>
+            </div>
+            <div class="password-modal-actions">
+                <button class="btn btn-secondary btn-modal-cancel" id="ui-passwordModalCancelBtn" type="button">取消</button>
+                <button class="btn btn-main btn-modal-confirm" id="ui-passwordModalConfirmBtn" type="button">确定</button>
+            </div>
+        </div>
     </div>
 
     <!-- Scripts -->

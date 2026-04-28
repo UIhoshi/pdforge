@@ -17,6 +17,11 @@
 const UI = {
     overlay: document.getElementById('drop-zone-overlay'),
     fileList: document.getElementById('fileList'),
+    desktopDefaultPrompt: document.getElementById('desktopDefaultPrompt'),
+    defaultPromptTitle: document.getElementById('ui-defaultPromptTitle'),
+    defaultPromptBody: document.getElementById('ui-defaultPromptBody'),
+    defaultPromptLaterBtn: document.getElementById('ui-defaultPromptLaterBtn'),
+    defaultPromptActionBtn: document.getElementById('ui-defaultPromptActionBtn'),
     modeInstruction: document.getElementById('modeInstruction'),
     advancedHint: document.getElementById('advancedHint'),
     tabMerge: document.getElementById('tabMerge'),
@@ -32,10 +37,7 @@ const UI = {
     resultBar: document.getElementById('resultBar'),
     pdfPreview: document.getElementById('pdfPreview'),
     emptyHint: document.getElementById('emptyHint'),
-    runtimeTargetValue: document.getElementById('runtimeTargetValue'),
-    runtimeShellValue: document.getElementById('runtimeShellValue'),
-    runtimeStrategyValue: document.getElementById('runtimeStrategyValue'),
-    runtimeEngineValue: document.getElementById('runtimeEngineValue'),
+    previewArea: document.querySelector('.preview-area'),
     gridShell: document.getElementById('thumbStripShell'),
     gridToggleBtn: document.getElementById('ui-toggleThumbStripBtn'),
     gridActionGroup: document.getElementById('thumbStripActionGroup'),
@@ -43,11 +45,24 @@ const UI = {
     gridHint: document.getElementById('thumbStripHint'),
     grid: document.getElementById('thumbStrip'),
     gridContextMenu: document.getElementById('thumbStripContextMenu'),
+    passwordModal: document.getElementById('passwordModal'),
+    passwordModalTitle: document.getElementById('ui-passwordModalTitle'),
+    passwordModalFileName: document.getElementById('ui-passwordModalFileName'),
+    passwordModalHint: document.getElementById('ui-passwordModalHint'),
+    passwordModalInput: document.getElementById('passwordModalInput'),
+    passwordModalToggleBtn: document.getElementById('ui-passwordModalToggleBtn'),
+    passwordModalConfirmBtn: document.getElementById('ui-passwordModalConfirmBtn'),
+    passwordModalCancelBtn: document.getElementById('ui-passwordModalCancelBtn'),
 
     updateAll() {
         const lang = AppState.lang;
+        document.title = lang.title;
         document.getElementById('ui-title').innerText = lang.title;
         document.getElementById('ui-addBtn').innerText = lang.addBtn;
+        this.defaultPromptTitle.innerText = lang.defaultPromptTitle;
+        this.defaultPromptBody.innerText = lang.defaultPromptBody;
+        this.defaultPromptLaterBtn.innerText = lang.defaultPromptLater;
+        this.defaultPromptActionBtn.innerText = lang.defaultPromptAction;
         this.tabMerge.innerText = lang.merge;
         this.tabSplit.innerText = lang.split;
         document.getElementById('ui-rangeLabel').innerText = lang.rangeLabel;
@@ -55,15 +70,11 @@ const UI = {
         document.getElementById('ui-downloadBtn').innerText = lang.downloadBtn;
         document.getElementById('ui-openTabBtn').innerText = lang.openTabBtn;
         document.getElementById('ui-deleteLabel').innerText = lang.deleteLabel;
-        document.getElementById('ui-passwordLabel').innerText = lang.passwordLabel;
+        document.getElementById('ui-passwordLabel').innerText = lang.outputPasswordLabel;
         document.getElementById('ui-empty').innerText = lang.empty;
         document.getElementById('ui-dropHint').innerText = lang.dropHint;
-        document.getElementById('ui-runtimeTitle').innerText = lang.runtimeTitle;
-        document.getElementById('ui-runtimeTargetLabel').innerText = lang.runtimeTargetLabel;
-        document.getElementById('ui-runtimeShellLabel').innerText = lang.runtimeShellLabel;
-        document.getElementById('ui-runtimeStrategyLabel').innerText = lang.runtimeStrategyLabel;
-        document.getElementById('ui-runtimeEngineLabel').innerText = lang.runtimeEngineLabel;
         document.getElementById('ui-deleteSelectedBtn').innerText = lang.deleteSelectedBtn;
+        document.getElementById('ui-undoDeleteBtn').innerText = lang.undoDeleteBtn;
         document.getElementById('ui-rotateSelectedCwBtn').innerText = lang.rotateSelectedCwBtn;
         document.getElementById('ui-rotateSelectedCcwBtn').innerText = lang.rotateSelectedCcwBtn;
         document.getElementById('ui-clearSelectedBtn').innerText = lang.clearSelectedBtn;
@@ -71,10 +82,19 @@ const UI = {
         document.getElementById('ui-contextRotateCw').innerText = lang.contextRotateCw;
         document.getElementById('ui-contextRotateCcw').innerText = lang.contextRotateCcw;
         document.getElementById('ui-contextClear').innerText = lang.contextClear;
-        this.updateRuntimePanel();
+        this.passwordModalTitle.innerText = lang.unlockFileDialogTitle;
+        this.passwordModalHint.innerText = lang.unlockFilePrompt;
+        this.passwordModalConfirmBtn.innerText = lang.unlockFileDialogConfirm;
+        this.passwordModalCancelBtn.innerText = lang.unlockFileDialogCancel;
+        this.passwordInput.placeholder = lang.outputPasswordPlaceholder;
+        this.passwordInput.disabled = !AppState.pdfEngineInfo.supportsOutputPasswords;
+        this.passwordHint.innerText = AppState.pdfEngineInfo.supportsOutputPasswords
+            ? lang.outputPasswordHintSupported.replace('{engine}', AppState.pdfEngineInfo.name)
+            : lang.outputPasswordHintUnsupported.replace('{engine}', AppState.pdfEngineInfo.name);
         this.switchModeUI(AppState.currentMode);
         this.renderFileList();
         this.renderPlaceholderGrid();
+        syncDesktopDefaultPromptVisibility();
     },
 
     switchModeUI(mode) {
@@ -90,8 +110,6 @@ const UI = {
         this.rangeInput.placeholder = mode === 'merge' ? lang.rangeDisabledPlaceholder : lang.rangePlaceholder;
         this.deletePagesInput.disabled = false;
         this.deletePagesInput.placeholder = lang.deletePlaceholder;
-        this.passwordInput.placeholder = lang.passwordPlaceholder;
-        this.passwordHint.innerText = lang.passwordHint;
         this.updatePreviewStrategyBanner();
         this.renderPlaceholderGrid();
     },
@@ -101,11 +119,24 @@ const UI = {
         this.fileList.innerHTML = '';
         AppState.fileQueue.forEach((item, index) => {
             const div = document.createElement('div');
-            div.className = 'file-item';
+            div.className = 'file-item' + (item.needsPassword ? ' locked' : '');
             div.draggable = true;
+            const pageText = item.needsPassword ? lang.filePasswordRequiredPages : `${item.pages}p`;
+            const stateText = item.needsPassword
+                ? (item.lockReason === 'engine_unsupported'
+                    ? lang.filePasswordRequiredUnsupported.replace('{engine}', AppState.pdfEngineInfo.name)
+                    : lang.filePasswordRequired)
+                : (AppState.currentMode === 'split' && index === 0 ? lang.fileReadyAsSplitTarget : lang.fileReady);
+            const unlockButtonHtml = item.needsPassword && AppState.pdfEngineInfo.supportsSourcePasswords
+                ? `<button class="btn-unlock" onclick="handleUnlockFile('${item.id.replace(/'/g, "\\'")}')">${lang.unlockFileBtn}</button>`
+                : '';
             div.innerHTML = `
                 <span class="drag-handle">⠿</span>
-                <div class="file-info">${index === 0 && AppState.currentMode === 'split' ? lang.target : ''}${item.name} (${item.pages}p)</div>
+                <div class="file-info">
+                    <div class="file-name-row">${index === 0 && AppState.currentMode === 'split' ? lang.target : ''}${escapeHtml(item.name)} (${pageText})</div>
+                    <div class="file-state-row">${stateText}</div>
+                </div>
+                ${unlockButtonHtml}
                 <button class="btn-del" onclick="handleRemoveFile(${index})" title="Remove">×</button>
             `;
             div.ondragstart = () => {
@@ -141,7 +172,7 @@ const UI = {
 
     updateResultBar() {
         this.resultBar.innerHTML = '';
-        if (AppState.currentMode === 'merge') {
+        if (AppState.currentMode === 'merge' || !AppState.splitResults.length) {
             this.resultBar.style.display = 'none';
             return;
         }
@@ -164,6 +195,29 @@ const UI = {
         this.emptyHint.style.display = 'none';
         this.pdfPreview.style.display = 'block';
         this.pdfPreview.src = AppState.splitResults[idx].url;
+        AppState.activePreview = {
+            kind: 'result',
+            sourceFileId: null,
+            resultIndex: idx
+        };
+        this.openTabBtn.disabled = false;
+    },
+
+    showSourcePreview(fileId) {
+        const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
+        if (!fileEntry || !fileEntry.fileRef || fileEntry.needsPassword) return;
+        const sourceUrl = getSourcePreviewUrl(fileEntry);
+        if (!sourceUrl) return;
+        this.emptyHint.style.display = 'none';
+        this.pdfPreview.style.display = 'block';
+        this.pdfPreview.src = sourceUrl;
+        this.resultBar.style.display = 'none';
+        AppState.activePreview = {
+            kind: 'source',
+            sourceFileId: fileId,
+            resultIndex: 0
+        };
+        this.openTabBtn.disabled = false;
     },
 
     resetPreview() {
@@ -172,17 +226,13 @@ const UI = {
         this.emptyHint.style.display = 'block';
         this.resultBar.innerHTML = '';
         this.resultBar.style.display = 'none';
-        this.previewStatusBanner.style.display = 'none';
-        this.previewStatusBanner.innerText = '';
-    },
-
-    updateRuntimePanel() {
-        const meta = getPreviewStrategyMeta();
-        const profile = meta.runtime.runtimeProfile || {};
-        this.runtimeTargetValue.innerText = profile.target || 'web';
-        this.runtimeShellValue.innerText = profile.shell || 'browser';
-        this.runtimeStrategyValue.innerText = meta.strategy;
-        this.runtimeEngineValue.innerText = meta.runtime.engine || 'unknown';
+        AppState.activePreview = {
+            kind: 'empty',
+            sourceFileId: null,
+            resultIndex: 0
+        };
+        this.openTabBtn.disabled = true;
+        this.updatePreviewStrategyBanner();
     },
 
     updatePreviewStrategyBanner(messageOverride) {
@@ -207,10 +257,19 @@ const UI = {
         return !!opened;
     },
 
+    openSourcePreviewInNewTab(fileId) {
+        const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
+        if (!fileEntry || fileEntry.needsPassword) return false;
+        const sourceUrl = getSourcePreviewUrl(fileEntry);
+        if (!sourceUrl) return false;
+        const opened = window.open(sourceUrl, '_blank', 'noopener');
+        return !!opened;
+    },
+
     presentPreview(idx) {
         const meta = getPreviewStrategyMeta();
         AppState.lastPreviewIndex = idx;
-        if (meta.strategy === 'new_tab') {
+        if (!meta.runtime.isElectron && meta.strategy === 'new_tab') {
             const opened = this.openPreviewInNewTab(idx);
             this.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
             return;
@@ -223,19 +282,37 @@ const UI = {
         this.updatePreviewStrategyBanner();
     },
 
+    presentSourcePreview(fileId) {
+        const meta = getPreviewStrategyMeta();
+        if (!meta.runtime.isElectron && meta.strategy === 'new_tab') {
+            const opened = this.openSourcePreviewInNewTab(fileId);
+            this.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
+            return;
+        }
+        if (meta.strategy === 'download_only') {
+            this.updatePreviewStrategyBanner(AppState.lang.previewDownloadOnlyMessage);
+            return;
+        }
+        this.showSourcePreview(fileId);
+        this.updatePreviewStrategyBanner();
+    },
+
     renderPlaceholderGrid() {
         const lang = AppState.lang;
         const enabled = AppState.placeholderGridEnabled;
         const hasFiles = AppState.fileQueue.length > 0;
-        this.gridShell.style.display = hasFiles ? 'block' : 'none';
+        this.gridShell.style.display = 'block';
         this.gridShell.classList.toggle('enabled', enabled);
+        this.previewArea.classList.toggle('grid-only-mode', enabled && hasFiles);
         this.gridToggleBtn.innerText = enabled ? lang.placeholderGridHide : lang.placeholderGridShow;
+        this.gridToggleBtn.disabled = !hasFiles;
         this.gridActionGroup.style.display = enabled ? 'flex' : 'none';
+        document.getElementById('ui-undoDeleteBtn').disabled = AppState.deletedPageKeyHistory.length === 0;
         this.gridSelectionSummary.innerText = enabled ? formatSelectionSummary(AppState.selectedPlaceholderKeys.length) : '';
-        this.gridHint.innerText = hasFiles ? (AppState.currentMode === 'merge' ? lang.placeholderGridHintMerge : lang.placeholderGridHint) : '';
-        this.grid.style.setProperty('--card-scale', String(AppState.placeholderCardScale));
+        this.gridHint.innerText = AppState.currentMode === 'merge' ? lang.placeholderGridHintMerge : lang.placeholderGridHint;
+        applyPlaceholderGridScale();
 
-        if (!enabled) {
+        if (!enabled || !hasFiles) {
             this.grid.innerHTML = '';
             this.hideGridContextMenu();
             return;
@@ -249,8 +326,10 @@ const UI = {
         descriptors.forEach((descriptor, idx) => {
             const selected = AppState.selectedPlaceholderKeys.includes(descriptor.key);
             const card = document.createElement('div');
-            card.className = 'thumb-card' + (selected ? ' selected' : '') + (excluded.has(descriptor.pageNumber) ? ' excluded' : '');
+            const globallyExcluded = AppState.currentMode === 'split' && excluded.has(descriptor.pageNumber);
+            card.className = 'thumb-card' + (selected ? ' selected' : '') + (globallyExcluded ? ' excluded' : '');
             card.dataset.key = descriptor.key;
+            card.draggable = AppState.currentMode === 'merge';
             
             // Add a canvas and a loading hint
             card.innerHTML = `
@@ -271,40 +350,34 @@ const UI = {
             }
             card.addEventListener('click', (event) => handlePlaceholderCardClick(descriptor, idx, event));
             card.addEventListener('contextmenu', (event) => handlePlaceholderContextMenu(descriptor, idx, event));
-            this.grid.appendChild(card);
-
-            // Trigger actual rendering
-            if (window.PdfThumbnailRuntime && window.PdfThumbnailRuntime.available) {
-                const fileEntry = AppState.fileQueue.find(f => f.name === descriptor.fileName);
-                if (fileEntry && fileEntry.originalFile) {
-                    const canvas = card.querySelector('canvas');
-                    const status = card.querySelector('.render-status');
-                    
-                    // Set a UI-level timeout to show fallback if engine hangs
-                    const uiTimeout = setTimeout(() => {
-                        if (status.style.display !== 'none') {
-                            status.innerText = 'Offline Mode';
-                            canvas.style.display = 'none';
-                        }
-                    }, 10000);
-
-                    window.PdfThumbnailRuntime.renderPageThumbnail(
-                        fileEntry.originalFile, 
-                        descriptor.pageNumber, 
-                        canvas, 
-                        { rotation }
-                    ).then(() => {
-                        clearTimeout(uiTimeout);
-                        status.style.display = 'none'; // Hide loading on success
-                    }).catch(err => {
-                        clearTimeout(uiTimeout);
-                        status.innerText = 'Err';
-                        status.style.color = 'red';
-                        canvas.style.display = 'none';
-                        console.warn('Rendering failed for card', descriptor.key, err);
-                    });
-                }
+            if (AppState.currentMode === 'merge') {
+                card.addEventListener('dragstart', () => {
+                    AppState.placeholderDraggedKey = descriptor.key;
+                    AppState.placeholderDragTargetKey = null;
+                    card.classList.add('dragging');
+                });
+                card.addEventListener('dragover', (event) => {
+                    event.preventDefault();
+                    setPlaceholderDragTarget(descriptor.key);
+                });
+                card.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    handlePlaceholderCardDrop(descriptor.key);
+                });
+                card.addEventListener('dragleave', () => {
+                    if (AppState.placeholderDragTargetKey === descriptor.key) {
+                        clearPlaceholderDragTarget();
+                    }
+                });
+                card.addEventListener('dragend', () => {
+                    AppState.placeholderDraggedKey = null;
+                    AppState.placeholderDragTargetKey = null;
+                    card.classList.remove('dragging');
+                    UI.renderPlaceholderGrid();
+                });
             }
+            this.grid.appendChild(card);
+            renderPlaceholderCardThumbnail(card, descriptor);
         });
     },
 
@@ -317,7 +390,8 @@ const UI = {
         document.getElementById('ui-previewBtn').disabled = isBusy;
         document.getElementById('ui-downloadBtn').disabled = isBusy;
         document.getElementById('ui-addBtn').disabled = isBusy;
-        this.openTabBtn.disabled = isBusy || AppState.splitResults.length === 0;
+        const hasPreview = AppState.activePreview.kind !== 'empty';
+        this.openTabBtn.disabled = isBusy || !hasPreview;
     }
 };
 
@@ -336,6 +410,11 @@ function resetPlaceholderState() {
     AppState.selectedPlaceholderKeys = [];
     AppState.placeholderSelectionAnchorKey = null;
     AppState.placeholderCardScale = 1;
+    AppState.placeholderDraggedKey = null;
+    AppState.placeholderDragTargetKey = null;
+    AppState.pageOrderMap = [];
+    AppState.excludedPageKeys = [];
+    AppState.deletedPageKeyHistory = [];
     AppState.pageRotationMap = {};
     UI.hideGridContextMenu();
 }
@@ -346,6 +425,145 @@ function invalidateResultsIfNeeded(reasonText) {
     AppState.lastPreviewIndex = 0;
     UI.resetPreview();
     UI.setStatus(reasonText || AppState.lang.resultsCleared);
+}
+
+function requestSourcePassword(fileEntry, rememberedPassword = '') {
+    return new Promise((resolve) => {
+        const modal = UI.passwordModal;
+        const input = UI.passwordModalInput;
+        const confirmBtn = UI.passwordModalConfirmBtn;
+        const cancelBtn = UI.passwordModalCancelBtn;
+        const previousActive = document.activeElement;
+
+        UI.passwordModalTitle.innerText = AppState.lang.unlockFileDialogTitle;
+        UI.passwordModalHint.innerText = AppState.lang.unlockFilePrompt;
+        UI.passwordModalFileName.innerText = fileEntry ? fileEntry.name : '';
+        input.value = rememberedPassword || '';
+        input.type = 'password';
+        UI.passwordModalToggleBtn.innerText = '👁';
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+
+        const cleanup = (value) => {
+            modal.classList.remove('show');
+            modal.setAttribute('aria-hidden', 'true');
+            confirmBtn.removeEventListener('click', onConfirm);
+            cancelBtn.removeEventListener('click', onCancel);
+            modal.removeEventListener('click', onBackdropClick);
+            document.removeEventListener('keydown', onKeyDown, true);
+            if (previousActive && typeof previousActive.focus === 'function') previousActive.focus();
+            resolve(value);
+        };
+
+        const onConfirm = () => cleanup(input.value);
+        const onCancel = () => cleanup(null);
+        const onBackdropClick = (event) => {
+            if (event.target === modal || event.target.classList.contains('password-modal-backdrop')) {
+                onCancel();
+            }
+        };
+        const onKeyDown = (event) => {
+            if (!modal.classList.contains('show')) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                onCancel();
+                return;
+            }
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                onConfirm();
+            }
+        };
+
+        confirmBtn.addEventListener('click', onConfirm);
+        cancelBtn.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdropClick);
+        document.addEventListener('keydown', onKeyDown, true);
+
+        requestAnimationFrame(() => {
+            input.focus();
+            input.select();
+        });
+    });
+}
+
+async function promptUnlockFileFlow(fileId, { silentCancel = false } = {}) {
+    const lang = AppState.lang;
+    const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
+    if (!fileEntry || !fileEntry.needsPassword) return false;
+
+    const rememberedPassword = AppState.inputPasswordsByFileId[fileId] || '';
+    const password = await requestSourcePassword(fileEntry, rememberedPassword);
+    if (password === null) {
+        if (!silentCancel) UI.setStatus(lang.unlockFileCancelled);
+        return false;
+    }
+
+    UI.setStatus(lang.unlockFileBusy, true);
+    try {
+        await unlockSourceFile(fileId, password);
+        UI.renderFileList();
+        UI.renderPlaceholderGrid();
+        UI.setStatus(lang.unlockFileSuccess);
+        return true;
+    } catch (error) {
+        UI.setStatus(error.message || lang.unlockFileFailed);
+        return false;
+    }
+}
+
+async function previewImportedFiles(importedEntries, hadResults) {
+    if (!Array.isArray(importedEntries) || importedEntries.length === 0) {
+        if (AppState.fileQueue.length === 0) UI.resetPreview();
+        return;
+    }
+
+    for (const entry of importedEntries) {
+        if (entry.needsPassword) {
+            const unlocked = await promptUnlockFileFlow(entry.id, { silentCancel: true });
+            if (unlocked) {
+                UI.presentSourcePreview(entry.id);
+                return;
+            }
+            continue;
+        }
+        UI.presentSourcePreview(entry.id);
+        return;
+    }
+
+    if (hadResults) {
+        invalidateResultsIfNeeded(AppState.lang.resultsCleared);
+    } else if (AppState.fileQueue.length === 0) {
+        UI.resetPreview();
+    }
+}
+
+async function importDesktopLaunchFiles(filePayloads = []) {
+    if (!Array.isArray(filePayloads) || filePayloads.length === 0) return;
+    const pdfFiles = filePayloads
+        .filter((item) => item && item.bytes && item.name)
+        .map((item) => new File([item.bytes], item.name, { type: 'application/pdf' }));
+    if (pdfFiles.length === 0) return;
+
+    const hadResults = AppState.splitResults.length > 0;
+    UI.setStatus(AppState.lang.statusProcessing, true);
+    resetPlaceholderState();
+    const importedEntries = await addFilesToQueue(pdfFiles, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+    UI.renderFileList();
+    UI.renderPlaceholderGrid();
+    if (hadResults) invalidateResultsIfNeeded(AppState.lang.resultsCleared);
+    await previewImportedFiles(importedEntries || [], hadResults);
+    if (AppState.activePreview.kind === 'empty') UI.setStatus('');
+}
+
+function shouldShowDesktopDefaultPrompt() {
+    return !!(AppState.runtime && AppState.runtime.isElectron)
+        && !localStorage.getItem('pdftool:desktop-default-dismissed');
+}
+
+function syncDesktopDefaultPromptVisibility() {
+    if (!UI.desktopDefaultPrompt) return;
+    UI.desktopDefaultPrompt.style.display = shouldShowDesktopDefaultPrompt() ? 'block' : 'none';
 }
 
 function isValidPageExpression(value, allowGroups = false) {
@@ -420,21 +638,39 @@ function buildPlaceholderDescriptors() {
     if (AppState.currentMode === 'split') {
         const target = AppState.fileQueue[0];
         if (!target) return [];
-        return Array.from({ length: target.pages }, (_, pageIndex) => ({
+        const descriptors = Array.from({ length: target.pages }, (_, pageIndex) => ({
             key: `${target.id}:${pageIndex}`,
             fileId: target.id,
             fileName: target.name,
             pageIndex,
             pageNumber: pageIndex + 1
         }));
+        const excludedKeys = new Set(AppState.excludedPageKeys);
+        return descriptors.filter((descriptor) => !excludedKeys.has(descriptor.key));
     }
-    return AppState.fileQueue.flatMap((file) => Array.from({ length: file.pages }, (_, pageIndex) => ({
+    const defaultDescriptors = AppState.fileQueue.flatMap((file) => Array.from({ length: file.pages }, (_, pageIndex) => ({
         key: `${file.id}:${pageIndex}`,
         fileId: file.id,
         fileName: file.name,
         pageIndex,
         pageNumber: pageIndex + 1
     })));
+    const excludedKeys = new Set(AppState.excludedPageKeys);
+    const visibleDescriptors = defaultDescriptors.filter((descriptor) => !excludedKeys.has(descriptor.key));
+    if (!AppState.pageOrderMap.length) return visibleDescriptors;
+
+    const descriptorMap = new Map(visibleDescriptors.map((descriptor) => [descriptor.key, descriptor]));
+    const ordered = [];
+
+    AppState.pageOrderMap.forEach((entry) => {
+        const key = `${entry.fileId}:${entry.pageIndex}`;
+        if (descriptorMap.has(key)) {
+            ordered.push(descriptorMap.get(key));
+            descriptorMap.delete(key);
+        }
+    });
+
+    return ordered.concat(Array.from(descriptorMap.values()));
 }
 
 function formatSelectionSummary(count) {
@@ -449,7 +685,236 @@ function getPlaceholderIndexByKey(key) {
 function updatePlaceholderSelection(keys, anchorKey) {
     AppState.selectedPlaceholderKeys = Array.from(new Set(keys));
     AppState.placeholderSelectionAnchorKey = anchorKey || (AppState.selectedPlaceholderKeys[0] || null);
+    syncPlaceholderSelectionUi();
+}
+
+function syncPlaceholderSelectionUi() {
+    const selected = new Set(AppState.selectedPlaceholderKeys);
+    UI.grid.querySelectorAll('.thumb-card').forEach((card) => {
+        card.classList.toggle('selected', selected.has(card.dataset.key));
+    });
+    UI.gridSelectionSummary.innerText = AppState.placeholderGridEnabled
+        ? formatSelectionSummary(AppState.selectedPlaceholderKeys.length)
+        : '';
+}
+
+function findPlaceholderDescriptorByKey(key) {
+    return AppState.placeholderDescriptors.find((descriptor) => descriptor.key === key) || null;
+}
+
+function findPlaceholderCardByKey(key) {
+    return UI.grid.querySelector(`.thumb-card[data-key="${CSS.escape(key)}"]`);
+}
+
+const placeholderRerenderQueue = {
+    frameId: 0,
+    keys: new Set(),
+    keepCurrentFrame: false,
+    prewarm: false
+};
+
+function applyPlaceholderGridScale() {
+    UI.grid.style.setProperty('--card-scale', String(AppState.placeholderCardScale));
+}
+
+function setPlaceholderCardPendingRotation(card, key) {
+    if (!card) return;
+    const preview = card.querySelector('.thumb-card-preview');
+    if (!preview) return;
+    const rotation = AppState.pageRotationMap[key] || 0;
+    preview.classList.add('render-pending');
+    preview.dataset.pendingRotation = String(rotation);
+}
+
+function clearPlaceholderCardPendingRotation(card) {
+    if (!card) return;
+    const preview = card.querySelector('.thumb-card-preview');
+    if (!preview) return;
+    preview.classList.remove('render-pending');
+    delete preview.dataset.pendingRotation;
+}
+
+function syncPlaceholderCardRotationUi(card, key) {
+    if (!card) return;
+    const rotation = AppState.pageRotationMap[key] || 0;
+    let badge = card.querySelector('.thumb-card-rotation');
+    if (rotation) {
+        if (!badge) {
+            badge = document.createElement('div');
+            badge.className = 'thumb-card-rotation';
+            card.appendChild(badge);
+        }
+        badge.innerText = `↻ ${rotation}°`;
+    } else if (badge) {
+        badge.remove();
+    }
+}
+
+function renderPlaceholderCardThumbnail(card, descriptor, options = {}) {
+    const { keepCurrentFrame = false, prewarm = false } = options;
+    const rotation = AppState.pageRotationMap[descriptor.key] || 0;
+    syncPlaceholderCardRotationUi(card, descriptor.key);
+
+    if (window.PdfThumbnailRuntime && window.PdfThumbnailRuntime.available) {
+        const fileEntry = AppState.fileQueue.find((f) => f.id === descriptor.fileId);
+        const renderSourceFile = fileEntry ? getSourcePreviewFile(fileEntry) : null;
+        if (renderSourceFile) {
+            const canvas = card.querySelector('canvas');
+            const status = card.querySelector('.render-status');
+            const hadFrame = card.dataset.thumbReady === '1' && canvas.width > 0 && canvas.height > 0;
+            const shouldKeepFrame = keepCurrentFrame && hadFrame;
+            const requestId = String((Number(card.dataset.renderRequestId || '0') + 1));
+            card.dataset.renderRequestId = requestId;
+
+            if (!shouldKeepFrame) {
+                status.style.display = 'block';
+                status.style.color = '#909399';
+                status.innerText = 'Loading...';
+                canvas.style.display = 'block';
+            } else {
+                status.style.display = 'none';
+                canvas.style.display = 'block';
+            }
+
+            const uiTimeout = !shouldKeepFrame ? setTimeout(() => {
+                if (card.dataset.renderRequestId === requestId && status.style.display !== 'none') {
+                    status.innerText = 'Offline Mode';
+                    canvas.style.display = 'none';
+                }
+            }, 10000) : null;
+
+            window.PdfThumbnailRuntime.renderPageThumbnail(
+                renderSourceFile,
+                descriptor.pageNumber,
+                canvas,
+                { rotation, keepCurrentFrame: shouldKeepFrame }
+            ).then(() => {
+                if (uiTimeout) clearTimeout(uiTimeout);
+                if (card.dataset.renderRequestId !== requestId) {
+                    const latestDescriptor = findPlaceholderDescriptorByKey(descriptor.key);
+                    if (latestDescriptor) {
+                        requestAnimationFrame(() => renderPlaceholderCardThumbnail(card, latestDescriptor, {
+                            keepCurrentFrame: true,
+                            prewarm: false
+                        }));
+                    }
+                    return;
+                }
+                status.style.display = 'none';
+                canvas.style.display = 'block';
+                card.dataset.thumbReady = '1';
+                clearPlaceholderCardPendingRotation(card);
+                if (prewarm && typeof window.PdfThumbnailRuntime.prewarmPageRotations === 'function') {
+                    window.PdfThumbnailRuntime.prewarmPageRotations(
+                        renderSourceFile,
+                        descriptor.pageNumber,
+                        [0, 90, 180, 270].filter((angle) => angle !== rotation)
+                    );
+                }
+            }).catch((err) => {
+                if (uiTimeout) clearTimeout(uiTimeout);
+                if (card.dataset.renderRequestId !== requestId) {
+                    const latestDescriptor = findPlaceholderDescriptorByKey(descriptor.key);
+                    if (latestDescriptor) {
+                        requestAnimationFrame(() => renderPlaceholderCardThumbnail(card, latestDescriptor, {
+                            keepCurrentFrame: true,
+                            prewarm: false
+                        }));
+                    }
+                    return;
+                }
+                if (!shouldKeepFrame) {
+                    status.innerText = 'Err';
+                    status.style.color = 'red';
+                    canvas.style.display = 'none';
+                }
+                console.warn('Rendering failed for card', descriptor.key, err);
+            });
+            return;
+        }
+        const status = card.querySelector('.render-status');
+        const canvas = card.querySelector('canvas');
+        status.innerText = 'No File';
+        status.style.color = '#e6a23c';
+        canvas.style.display = 'none';
+        return;
+    }
+    const status = card.querySelector('.render-status');
+    const canvas = card.querySelector('canvas');
+    status.innerText = 'Offline Mode';
+    status.style.color = '#909399';
+    canvas.style.display = 'none';
+}
+
+function rerenderPlaceholderCards(keys, options = {}) {
+    keys.forEach((key) => {
+        const card = findPlaceholderCardByKey(key);
+        const descriptor = findPlaceholderDescriptorByKey(key);
+        if (card && descriptor) {
+            renderPlaceholderCardThumbnail(card, descriptor, options);
+        }
+    });
+}
+
+function schedulePlaceholderCardRerender(keys, options = {}) {
+    keys.forEach((key) => placeholderRerenderQueue.keys.add(key));
+    placeholderRerenderQueue.keepCurrentFrame = placeholderRerenderQueue.keepCurrentFrame || !!options.keepCurrentFrame;
+    placeholderRerenderQueue.prewarm = placeholderRerenderQueue.prewarm || !!options.prewarm;
+    if (placeholderRerenderQueue.frameId) return;
+    placeholderRerenderQueue.frameId = requestAnimationFrame(() => {
+        const queuedKeys = Array.from(placeholderRerenderQueue.keys);
+        const queuedOptions = {
+            keepCurrentFrame: placeholderRerenderQueue.keepCurrentFrame,
+            prewarm: placeholderRerenderQueue.prewarm
+        };
+        placeholderRerenderQueue.frameId = 0;
+        placeholderRerenderQueue.keys.clear();
+        placeholderRerenderQueue.keepCurrentFrame = false;
+        placeholderRerenderQueue.prewarm = false;
+        rerenderPlaceholderCards(queuedKeys, queuedOptions);
+    });
+}
+
+function clearPlaceholderDragTarget() {
+    AppState.placeholderDragTargetKey = null;
+    UI.grid.querySelectorAll('.thumb-card.drop-target').forEach((card) => {
+        card.classList.remove('drop-target');
+    });
+}
+
+function setPlaceholderDragTarget(key) {
+    if (AppState.placeholderDragTargetKey === key) return;
+    clearPlaceholderDragTarget();
+    AppState.placeholderDragTargetKey = key;
+    const target = UI.grid.querySelector(`.thumb-card[data-key="${CSS.escape(key)}"]`);
+    if (target) target.classList.add('drop-target');
+}
+
+function syncPageOrderMapFromDescriptors(descriptors) {
+    AppState.pageOrderMap = descriptors.map((descriptor) => ({
+        fileId: descriptor.fileId,
+        pageIndex: descriptor.pageIndex
+    }));
+}
+
+function handlePlaceholderCardDrop(targetKey) {
+    const sourceKey = AppState.placeholderDraggedKey;
+    if (!sourceKey || sourceKey === targetKey || AppState.currentMode !== 'merge') return;
+
+    const descriptors = AppState.placeholderDescriptors.slice();
+    const sourceIndex = descriptors.findIndex((descriptor) => descriptor.key === sourceKey);
+    const targetIndex = descriptors.findIndex((descriptor) => descriptor.key === targetKey);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    const moved = descriptors.splice(sourceIndex, 1)[0];
+    descriptors.splice(targetIndex, 0, moved);
+    syncPageOrderMapFromDescriptors(descriptors);
+    AppState.placeholderDescriptors = descriptors;
+    AppState.placeholderDraggedKey = null;
+    clearPlaceholderDragTarget();
+    updatePlaceholderSelection([moved.key], moved.key);
     UI.renderPlaceholderGrid();
+    invalidateResultsIfNeeded(AppState.lang.pageReorderApplied || AppState.lang.resultsCleared);
 }
 
 function handlePlaceholderCardClick(descriptor, descriptorIndex, event) {
@@ -492,7 +957,9 @@ async function rerunPreviewAfterGridAction(statusText) {
     const result = await processPDF(false, {
         rangeStr: UI.rangeInput.value.trim(),
         deletePagesStr: UI.deletePagesInput.value.trim(),
-        password: UI.passwordInput.value.trim(),
+        excludedPageKeys: AppState.excludedPageKeys,
+        outputSecurity: AppState.outputSecurity,
+        pageOrderMap: AppState.pageOrderMap,
         rotateMap: AppState.pageRotationMap,
         promptRename: () => 'combined.pdf'
     });
@@ -508,9 +975,32 @@ async function rerunPreviewAfterGridAction(statusText) {
     UI.renderPlaceholderGrid();
 }
 
+function invalidatePreviewForEdit(message) {
+    if (AppState.splitResults.length) {
+        clearSplitResults();
+        AppState.lastPreviewIndex = 0;
+        UI.resetPreview();
+    }
+    UI.setStatus(message || AppState.lang.resultsCleared);
+    document.getElementById('ui-undoDeleteBtn').disabled = AppState.deletedPageKeyHistory.length === 0;
+}
+
 async function handleDeleteSelectedThumbnails() {
     if (!AppState.selectedPlaceholderKeys.length) {
         UI.setStatus(AppState.lang.pageDeleteNoSelection);
+        return;
+    }
+    if (AppState.currentMode === 'merge') {
+        const excluded = new Set(AppState.excludedPageKeys);
+        const deletedKeys = Array.from(AppState.selectedPlaceholderKeys);
+        deletedKeys.forEach((key) => excluded.add(key));
+        AppState.excludedPageKeys = Array.from(excluded);
+        AppState.deletedPageKeyHistory.push(deletedKeys);
+        AppState.selectedPlaceholderKeys = [];
+        AppState.placeholderSelectionAnchorKey = null;
+        UI.hideGridContextMenu();
+        UI.renderPlaceholderGrid();
+        invalidatePreviewForEdit(AppState.lang.pageDeleteApplied);
         return;
     }
     const selectedPages = AppState.selectedPlaceholderKeys
@@ -523,29 +1013,84 @@ async function handleDeleteSelectedThumbnails() {
     await rerunPreviewAfterGridAction(AppState.lang.pageDeleteApplied);
 }
 
+function handleUndoDeleteThumbnails() {
+    if (!AppState.deletedPageKeyHistory.length) {
+        UI.setStatus(AppState.lang.pageUndoDeleteEmpty);
+        return;
+    }
+    const restoreKeys = AppState.deletedPageKeyHistory.pop();
+    const excluded = new Set(AppState.excludedPageKeys);
+    restoreKeys.forEach((key) => excluded.delete(key));
+    AppState.excludedPageKeys = Array.from(excluded);
+    AppState.selectedPlaceholderKeys = [];
+    AppState.placeholderSelectionAnchorKey = null;
+    UI.hideGridContextMenu();
+    UI.renderPlaceholderGrid();
+    invalidatePreviewForEdit(AppState.lang.pageUndoDeleteApplied);
+}
+
 async function handleRotateSelectedThumbnails(delta) {
     if (!AppState.selectedPlaceholderKeys.length) {
         UI.setStatus(AppState.lang.pageRotateNoSelection);
         return;
     }
+    const affectedKeys = Array.from(AppState.selectedPlaceholderKeys);
     AppState.selectedPlaceholderKeys.forEach((key) => {
         const current = AppState.pageRotationMap[key] || 0;
         const next = (current + delta + 360) % 360;
         if (next === 0) delete AppState.pageRotationMap[key];
         else AppState.pageRotationMap[key] = next;
     });
-    await rerunPreviewAfterGridAction(AppState.lang.pageRotateApplied);
+    UI.hideGridContextMenu();
+    affectedKeys.forEach((key) => {
+        const card = findPlaceholderCardByKey(key);
+        if (card) {
+            syncPlaceholderCardRotationUi(card, key);
+            setPlaceholderCardPendingRotation(card, key);
+        }
+    });
+    schedulePlaceholderCardRerender(affectedKeys, {
+        keepCurrentFrame: true,
+        prewarm: true
+    });
+    invalidatePreviewForEdit(AppState.lang.pageRotateApplied);
 }
 
 function handleClearThumbnailSelection() {
     AppState.selectedPlaceholderKeys = [];
     AppState.placeholderSelectionAnchorKey = null;
     UI.hideGridContextMenu();
-    UI.renderPlaceholderGrid();
+    syncPlaceholderSelectionUi();
 }
 
-function handleToggleThumbnailStrip() {
+function hasPendingEditModePreviewChanges() {
+    return AppState.currentMode === 'merge' && (
+        AppState.excludedPageKeys.length > 0
+        || AppState.deletedPageKeyHistory.length > 0
+        || AppState.pageOrderMap.length > 0
+        || Object.keys(AppState.pageRotationMap).length > 0
+    );
+}
+
+async function handleToggleThumbnailStrip() {
     if (!AppState.fileQueue.length) return;
+
+    if (AppState.placeholderGridEnabled) {
+        UI.hideGridContextMenu();
+
+        if (AppState.splitResults.length > 0) {
+            AppState.placeholderGridEnabled = false;
+            UI.renderPlaceholderGrid();
+            UI.presentPreview(AppState.lastPreviewIndex || 0);
+            return;
+        }
+
+        if (hasPendingEditModePreviewChanges()) {
+            await handleProcess(false);
+            return;
+        }
+    }
+
     AppState.placeholderGridEnabled = !AppState.placeholderGridEnabled;
     UI.hideGridContextMenu();
     UI.renderPlaceholderGrid();
@@ -556,8 +1101,9 @@ function handlePlaceholderGridWheel(event) {
     event.preventDefault();
     const delta = event.deltaY < 0 ? 0.1 : -0.1;
     const next = Math.min(1.8, Math.max(0.6, AppState.placeholderCardScale + delta));
+    if (next === AppState.placeholderCardScale) return;
     AppState.placeholderCardScale = Number(next.toFixed(2));
-    UI.renderPlaceholderGrid();
+    applyPlaceholderGridScale();
 }
 
 async function handleFileSelect(input) {
@@ -565,21 +1111,21 @@ async function handleFileSelect(input) {
     const hadResults = AppState.splitResults.length > 0;
     UI.setStatus(AppState.lang.statusProcessing, true);
     resetPlaceholderState();
-    await addFilesToQueue(input.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+    const importedEntries = await addFilesToQueue(input.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
     input.value = '';
     UI.renderFileList();
     UI.renderPlaceholderGrid();
     if (hadResults) {
         invalidateResultsIfNeeded(AppState.lang.resultsCleared);
-        return;
     }
-    if (AppState.fileQueue.length === 0) UI.resetPreview();
-    UI.setStatus('');
+    await previewImportedFiles(importedEntries || [], hadResults);
+    if (AppState.activePreview.kind === 'empty') UI.setStatus('');
 }
 
 async function handleRemoveFile(idx) {
     UI.setStatus(AppState.lang.statusProcessing, true);
     const hadResults = AppState.splitResults.length > 0;
+    const removedFile = AppState.fileQueue[idx] || null;
     resetPlaceholderState();
     await removeFileFromQueue(idx);
     UI.renderFileList();
@@ -588,8 +1134,25 @@ async function handleRemoveFile(idx) {
         invalidateResultsIfNeeded(AppState.lang.resultsCleared);
         return;
     }
-    if (AppState.fileQueue.length === 0) UI.resetPreview();
+    if (AppState.fileQueue.length === 0) {
+        UI.resetPreview();
+    } else if (AppState.activePreview.kind === 'source' && removedFile && AppState.activePreview.sourceFileId === removedFile.id) {
+        const nextSource = AppState.fileQueue.find((file) => !file.needsPassword && file.fileRef);
+        if (nextSource) UI.presentSourcePreview(nextSource.id);
+        else UI.resetPreview();
+    }
     UI.setStatus('');
+}
+
+async function handleUnlockFile(fileId) {
+    const unlocked = await promptUnlockFileFlow(fileId);
+    if (!unlocked) return;
+    if (AppState.splitResults.length) {
+        invalidateResultsIfNeeded(AppState.lang.unlockFileSuccess);
+        return;
+    }
+    UI.presentSourcePreview(fileId);
+    UI.setStatus(AppState.lang.unlockFileSuccess);
 }
 
 function handleSwitchMode(mode) {
@@ -609,7 +1172,7 @@ async function handleProcess(isDownload) {
     const lang = AppState.lang;
     const rangeStr = UI.rangeInput.value.trim();
     const deletePagesStr = UI.deletePagesInput.value.trim();
-    const password = UI.passwordInput.value.trim();
+    const outputPassword = UI.passwordInput.value.trim();
 
     if (AppState.currentMode === 'split' && rangeStr && !isValidSplitRangeInput(rangeStr)) {
         UI.setStatus(lang.invalidSplitRange);
@@ -619,18 +1182,31 @@ async function handleProcess(isDownload) {
         UI.setStatus(lang.invalidDeleteRange);
         return;
     }
-    if (password) {
-        UI.setStatus(lang.passwordUnsupported);
+    if (hasLockedFilesInQueue()) {
+        UI.setStatus(lang.sourcePasswordRequiredProcessBlocked.replace('{engine}', AppState.pdfEngineInfo.name));
         return;
     }
+    if (outputPassword && !AppState.pdfEngineInfo.supportsOutputPasswords) {
+        UI.setStatus(lang.outputPasswordUnsupported.replace('{engine}', AppState.pdfEngineInfo.name));
+        return;
+    }
+
+    AppState.outputSecurity.openPassword = outputPassword;
+    const useEncryptedOutput = isDownload && !!outputPassword;
+    const effectiveOutputSecurity = useEncryptedOutput
+        ? AppState.outputSecurity
+        : { openPassword: '' };
 
     UI.setStatus(lang.statusProcessing, true);
     const result = await processPDF(isDownload, {
         rangeStr,
         deletePagesStr,
-        password,
+        excludedPageKeys: AppState.excludedPageKeys,
+        outputSecurity: effectiveOutputSecurity,
+        pageOrderMap: AppState.pageOrderMap,
         rotateMap: AppState.pageRotationMap,
-        promptRename: () => prompt(lang.promptRename, 'combined.pdf')
+        promptRename: () => prompt(lang.promptRename, 'combined.pdf'),
+        persistResults: !useEncryptedOutput
     });
 
     if (result && result.cancelled) {
@@ -639,11 +1215,21 @@ async function handleProcess(isDownload) {
     }
 
     if (result && result.success) {
-        UI.updateResultBar();
-        if (AppState.splitResults.length > 0) UI.presentPreview(0);
-        UI.renderPlaceholderGrid();
+        if (!isDownload) {
+            AppState.placeholderGridEnabled = false;
+        }
+        if (!useEncryptedOutput) {
+            UI.updateResultBar();
+            UI.renderPlaceholderGrid();
+            if (AppState.splitResults.length > 0) UI.presentPreview(0);
+        }
+        if (useEncryptedOutput) UI.renderPlaceholderGrid();
         if (isDownload) {
-            AppState.splitResults.forEach((res) => triggerDownloadForResult(res));
+            const downloadResults = useEncryptedOutput ? (result.results || []) : AppState.splitResults;
+            downloadResults.forEach((res) => triggerDownloadForResult(res));
+            if (useEncryptedOutput) {
+                window.setTimeout(() => revokeMaterializedResultUrls(downloadResults), 15000);
+            }
         }
         UI.setStatus(lang.statusDone);
     } else {
@@ -652,6 +1238,11 @@ async function handleProcess(isDownload) {
 }
 
 function handleOpenCurrentPreviewInNewTab() {
+    if (AppState.activePreview.kind === 'source' && AppState.activePreview.sourceFileId) {
+        const opened = UI.openSourcePreviewInNewTab(AppState.activePreview.sourceFileId);
+        UI.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
+        return;
+    }
     if (!AppState.splitResults.length) {
         UI.setStatus(AppState.lang.noPreviewAvailable);
         return;
@@ -663,6 +1254,19 @@ function handleOpenCurrentPreviewInNewTab() {
 function handleChangeLang(val) {
     AppState.currentLang = val;
     UI.updateAll();
+}
+
+function resolveSupportedLang(localeLike) {
+    const locale = String(localeLike || '').toLowerCase();
+    if (!locale) return 'en';
+    if (locale.includes('ja')) return 'ja';
+    if (locale.includes('zh')) return 'zh';
+    if (locale.startsWith('es')) return 'es';
+    if (locale.startsWith('fr')) return 'fr';
+    if (locale.startsWith('de')) return 'de';
+    if (locale.startsWith('pt')) return 'pt';
+    if (locale.startsWith('ru')) return 'ru';
+    return 'en';
 }
 
 window.addEventListener('dragenter', (e) => {
@@ -686,15 +1290,14 @@ window.addEventListener('drop', async (e) => {
         const hadResults = AppState.splitResults.length > 0;
         UI.setStatus(AppState.lang.statusProcessing, true);
         resetPlaceholderState();
-        await addFilesToQueue(e.dataTransfer.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+        const importedEntries = await addFilesToQueue(e.dataTransfer.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
         UI.renderFileList();
         UI.renderPlaceholderGrid();
         if (hadResults) {
             invalidateResultsIfNeeded(AppState.lang.resultsCleared);
-            return;
         }
-        if (AppState.fileQueue.length === 0) UI.resetPreview();
-        UI.setStatus('');
+        await previewImportedFiles(importedEntries || [], hadResults);
+        if (AppState.activePreview.kind === 'empty') UI.setStatus('');
     }
 });
 
@@ -706,19 +1309,37 @@ window.addEventListener('keydown', (event) => {
     if (event.key === 'Delete' && AppState.placeholderGridEnabled && AppState.selectedPlaceholderKeys.length > 0) {
         event.preventDefault();
         handleDeleteSelectedThumbnails();
+        return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && AppState.placeholderGridEnabled) {
+        event.preventDefault();
+        handleUndoDeleteThumbnails();
     }
 });
 
-(function init() {
-    const navLang = navigator.language.toLowerCase();
-    if (navLang.includes('ja')) AppState.currentLang = 'ja';
-    else if (navLang.includes('zh')) AppState.currentLang = 'zh';
-    else AppState.currentLang = 'en';
+(async function init() {
+    let preferredLocale = navigator.language || '';
+    if (window.__PDF_DESKTOP_API__ && typeof window.__PDF_DESKTOP_API__.getLocale === 'function') {
+        try {
+            const desktopLocale = await window.__PDF_DESKTOP_API__.getLocale();
+            if (desktopLocale) preferredLocale = desktopLocale;
+        } catch (error) {
+            console.warn('Failed to read desktop locale:', error);
+        }
+    } else if (Array.isArray(navigator.languages) && navigator.languages.length > 0) {
+        preferredLocale = navigator.languages[0] || preferredLocale;
+    }
+    AppState.currentLang = resolveSupportedLang(preferredLocale);
 
     const langSelect = document.getElementById('langSelect');
     if (langSelect) langSelect.value = AppState.currentLang;
     AppState.runtime = detectRuntime();
     AppState.previewStrategy = choosePreviewStrategy(AppState.runtime);
+    try {
+        await fetchPdfEngineInfo();
+    } catch (error) {
+        console.warn('Failed to fetch PDF engine info:', error);
+    }
     UI.rangeInput.addEventListener('input', () => {
         invalidateResultsIfNeeded(AppState.lang.resultsCleared);
         UI.renderPlaceholderGrid();
@@ -727,7 +1348,62 @@ window.addEventListener('keydown', (event) => {
         invalidateResultsIfNeeded(AppState.lang.resultsCleared);
         UI.renderPlaceholderGrid();
     });
+    UI.passwordInput.addEventListener('input', () => {
+        AppState.outputSecurity.openPassword = UI.passwordInput.value.trim();
+    });
+    UI.passwordModalToggleBtn.addEventListener('click', () => {
+        const input = UI.passwordModalInput;
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        UI.passwordModalToggleBtn.innerText = showing ? '👁' : '🙈';
+        input.focus();
+        const length = input.value.length;
+        try {
+            input.setSelectionRange(length, length);
+        } catch {}
+    });
+    UI.defaultPromptLaterBtn.addEventListener('click', () => {
+        localStorage.setItem('pdftool:desktop-default-dismissed', '1');
+        syncDesktopDefaultPromptVisibility();
+        UI.setStatus(AppState.lang.defaultPromptDone);
+    });
+    UI.defaultPromptActionBtn.addEventListener('click', async () => {
+        localStorage.setItem('pdftool:desktop-default-dismissed', '1');
+        syncDesktopDefaultPromptVisibility();
+        try {
+            const result = window.__PDF_DESKTOP_API__ && typeof window.__PDF_DESKTOP_API__.setDefaultPdfHandler === 'function'
+                ? await window.__PDF_DESKTOP_API__.setDefaultPdfHandler()
+                : null;
+            if (result && result.message && AppState.runtime && AppState.runtime.platform === 'linux') {
+                UI.setStatus(result.message);
+            } else {
+                UI.setStatus(AppState.runtime && AppState.runtime.platform === 'linux'
+                    ? AppState.lang.defaultPromptLinuxHint
+                    : AppState.lang.defaultPromptOpened);
+            }
+        } catch (error) {
+            UI.setStatus((error && error.message) || AppState.lang.defaultPromptLinuxHint);
+        }
+    });
     UI.grid.addEventListener('wheel', handlePlaceholderGridWheel, { passive: false });
     UI.updateAll();
     UI.openTabBtn.disabled = true;
+    syncDesktopDefaultPromptVisibility();
+    if (window.__PDF_DESKTOP_API__) {
+        if (typeof window.__PDF_DESKTOP_API__.getLaunchFiles === 'function') {
+            try {
+                const launchFiles = await window.__PDF_DESKTOP_API__.getLaunchFiles();
+                await importDesktopLaunchFiles(launchFiles);
+            } catch (error) {
+                console.warn('Failed to import desktop launch files:', error);
+            }
+        }
+        if (typeof window.__PDF_DESKTOP_API__.onOpenFiles === 'function') {
+            window.__PDF_DESKTOP_API__.onOpenFiles((files) => {
+                importDesktopLaunchFiles(files).catch((error) => {
+                    console.warn('Failed to import desktop-opened files:', error);
+                });
+            });
+        }
+    }
 })();

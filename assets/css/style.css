@@ -46,36 +46,6 @@ body {
 
 #fileList { flex: 1; overflow-y: auto; padding: 15px; background: #f9f9f9; }
 
-.runtime-panel {
-    margin: 0 15px 12px;
-    padding: 12px;
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    background: linear-gradient(180deg, #fafafa 0%, #f5f7fa 100%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
-    font-size: 0.76rem;
-}
-.runtime-title {
-    font-weight: 700;
-    color: var(--text-main);
-    margin-bottom: 8px;
-}
-.runtime-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    color: var(--text-secondary);
-    margin-top: 4px;
-}
-.runtime-row strong {
-    color: var(--text-main);
-    font-weight: 600;
-    text-align: right;
-    background: #fff;
-    border: 1px solid #e8ebf0;
-    border-radius: 999px;
-    padding: 2px 8px;
-}
 .file-item { 
     background: #fff; border: 2px solid var(--border-color); border-radius: 8px; 
     padding: 12px; margin-bottom: 10px; display: flex; align-items: center; 
@@ -86,6 +56,24 @@ body {
 .file-item.dragging { opacity: 0.4; border: 2px dashed var(--primary-color); background: #ecf5ff; }
 .drag-handle { color: #ccc; margin-right: 10px; font-size: 1.2rem; cursor: grab; }
 .file-info { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }
+.file-name-row { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-state-row { margin-top: 4px; font-size: 0.72rem; color: var(--text-secondary); white-space: normal; line-height: 1.35; }
+.file-item.locked { border-color: #e6a23c; background: #fff8eb; }
+.file-item.locked .file-state-row { color: #b88230; }
+.btn-unlock {
+    border: 1px solid #d9a441;
+    background: #fdf6e3;
+    color: #8a5b00;
+    cursor: pointer;
+    font-size: 0.72rem;
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-right: 6px;
+    white-space: nowrap;
+}
+.btn-unlock:hover {
+    background: #f5dab1;
+}
 .btn-del { border: none; background: none; color: var(--danger-color); cursor: pointer; font-size: 1.2rem; padding: 0 5px; }
 .btn-del:hover { color: var(--danger-hover); }
 
@@ -114,6 +102,38 @@ input:disabled, select:disabled { background: #f5f7fa; color: #999; cursor: not-
 .btn-add { background: #f0f2f5; color: var(--text-main); border: 2px dashed #ccc; margin: 15px 15px 0; width: calc(100% - 30px); }
 .btn-add:hover { border-color: var(--primary-color); color: var(--primary-color); }
 
+.desktop-default-prompt {
+    margin: 12px 15px 0;
+    padding: 12px 13px;
+    border: 1px solid #d8e2f2;
+    background: #f7fbff;
+    border-radius: 8px;
+}
+
+.desktop-default-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #2f4c7c;
+    margin-bottom: 6px;
+}
+
+.desktop-default-body {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #6b7583;
+}
+
+.desktop-default-actions {
+    margin-top: 10px;
+    display: flex;
+    gap: 8px;
+}
+
+.desktop-default-actions .btn {
+    width: auto;
+    margin-bottom: 0;
+}
+
 /* 预览区 */
 .preview-area { flex: 1; background: #525659; display: flex; flex-direction: column; position: relative; }
 .result-bar { background: #333; padding: 10px 15px; display: none; overflow-x: auto; white-space: nowrap; gap: 10px; border-bottom: 1px solid #444; }
@@ -127,12 +147,29 @@ input:disabled, select:disabled { background: #f5f7fa; color: #999; cursor: not-
 .thumb-strip-shell.enabled {
     display: block;
 }
+.preview-area.grid-only-mode .result-bar,
+.preview-area.grid-only-mode .preview-banner,
+.preview-area.grid-only-mode iframe,
+.preview-area.grid-only-mode .placeholder {
+    display: none !important;
+}
+.preview-area.grid-only-mode .thumb-strip-shell.enabled {
+    display: flex !important;
+    flex: 1 1 auto;
+    flex-direction: column;
+    overflow: hidden;
+}
+.preview-area.grid-only-mode .thumb-strip {
+    flex: 1 1 auto;
+    max-height: none;
+    align-content: start;
+}
 .thumb-strip-toolbar {
     display: flex;
     align-items: center;
     gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 .thumb-strip-actions {
     display: none;
@@ -152,7 +189,10 @@ input:disabled, select:disabled { background: #f5f7fa; color: #999; cursor: not-
     color: #c7ccd5;
     font-size: 0.74rem;
     line-height: 1.45;
-    margin-bottom: 10px;
+    flex: 1 1 360px;
+    min-width: 260px;
+    margin-right: auto;
+    margin-bottom: 0;
 }
 .thumb-strip {
     display: none;
@@ -180,6 +220,18 @@ input:disabled, select:disabled { background: #f5f7fa; color: #999; cursor: not-
     user-select: none;
     transition: border-color .15s ease, background .15s ease, opacity .15s ease;
 }
+.thumb-card[draggable="true"] {
+    cursor: grab;
+}
+.thumb-card.dragging {
+    opacity: .45;
+    border-style: dashed;
+}
+.thumb-card.drop-target {
+    border-color: #67c23a;
+    box-shadow: 0 0 0 2px rgba(103,194,58,.28) inset;
+    background: rgba(103,194,58,.12);
+}
 .thumb-card:hover {
     border-color: rgba(64,158,255,.85);
 }
@@ -196,11 +248,17 @@ input:disabled, select:disabled { background: #f5f7fa; color: #999; cursor: not-
     border-radius: 6px;
     background: linear-gradient(180deg, #ffffff 0%, #f1f3f6 100%);
     display: flex;
+    position: relative;
     align-items: center;
     justify-content: center;
     overflow: hidden;
     margin-bottom: 8px;
+    transition: transform .14s ease;
+    transform-origin: center center;
 }
+.thumb-card-preview.render-pending[data-pending-rotation="90"] { transform: rotate(90deg); }
+.thumb-card-preview.render-pending[data-pending-rotation="180"] { transform: rotate(180deg); }
+.thumb-card-preview.render-pending[data-pending-rotation="270"] { transform: rotate(270deg); }
 .thumb-card-preview-placeholder {
     color: #606266;
     font-size: calc(1rem * var(--card-scale));
@@ -444,4 +502,143 @@ iframe { width: 100%; height: 100%; border: none; display: none; background: whi
 .btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+.password-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 5000;
+}
+
+.password-modal.show {
+    display: flex;
+}
+
+.password-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(16, 18, 22, 0.48);
+    backdrop-filter: blur(1.5px);
+    z-index: 0;
+}
+
+.password-modal-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(408px, calc(100vw - 44px));
+    background: #2b2f35;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+    padding: 18px 20px 18px;
+    color: #eef2f7;
+}
+
+.password-modal-header {
+    margin-bottom: 10px;
+}
+
+.password-modal-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 3px;
+    letter-spacing: 0.01em;
+    color: rgba(255,255,255,0.78);
+}
+
+.password-modal-file {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.01em;
+    word-break: break-all;
+}
+
+.password-modal-hint {
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.78);
+    margin-top: 10px;
+    margin-bottom: 9px;
+    line-height: 1.45;
+}
+
+.password-modal-input-wrap {
+    position: relative;
+}
+
+.password-modal-input {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #565d68;
+    border-radius: 3px;
+    font-size: 0.95rem;
+    outline: none;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    background: #ffffff;
+    color: #1f2329;
+    caret-color: #1f2329;
+    padding-right: 42px;
+}
+
+.password-modal-input:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.14);
+}
+
+.password-modal-input::placeholder {
+    color: #a8adb7;
+}
+
+.password-modal-toggle {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(calc(-50% - 7px));
+    border: none;
+    background: transparent;
+    color: #727886;
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 0.95rem;
+    line-height: 1;
+}
+
+.password-modal-toggle:hover {
+    color: #4b5565;
+}
+
+.password-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 6px;
+}
+
+.password-modal-actions .btn {
+    width: auto;
+    min-width: 78px;
+    margin-bottom: 0;
+    border-radius: 3px;
+    padding: 9px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    position: relative;
+    z-index: 2;
+}
+
+.password-modal-actions .btn-secondary {
+    background: #596170;
+}
+
+.password-modal-actions .btn-secondary:hover {
+    background: #667082;
+}
+
+.password-modal-actions .btn-main:hover {
+    background: #5aa8ff;
 }

@@ -1,45 +1,163 @@
-<p align="center">
-  <img src="https://img.shields.io/badge/Status-Lightweight-brightgreen" />
-  <img src="https://img.shields.io/badge/Privacy-100%25_Offline-blue" />
-  <img src="https://img.shields.io/badge/License-MIT-orange" />
-</p>
+<div align="center">
 
-<h1 align="center">Offline PDF Toolkit</h1>
+# Offline PDF Toolkit
 
-<p align="center">
-  <strong>Essential. Private. Fast.</strong><br>
-  A zero-network PDF toolkit with the browser version as a first-class target and a runtime profile path for future desktop/server packaging.
-</p>
+**OPTK** — an offline-first PDF merge / split / preview tool for Web, Windows, and Linux.
 
----
+</div>
 
-## 💎 Value Proposition
-This toolkit is designed for **locked-down intranet environments** where security and privacy are paramount. It refuses feature bloat in favor of a clean, deterministic experience.
+<div align="center">
 
-- **100% Client-Side**: All processing happens in your browser's Web Worker. No data ever leaves your machine.
-- **Zero Installation**: No Python/Node/Java required. Just open `index.html`.
-- **Lightweight**: Minimalist UI, no frameworks, no external font fetching.
+![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
+![Privacy](https://img.shields.io/badge/privacy-100%25%20offline-0f766e?style=for-the-badge)
+![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
+![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
 
-## 🚀 Quick Start
-1. **Launch**: Double-click `index.html` in your browser.
-2. **Merge**: Drag multiple PDFs into the drop zone, reorder them, and click "Process".
-3. **Split**: Select "Split" mode, enter ranges (e.g., `1-3; 4-5`), and click "Process".
+</div>
 
-## 🛠️ Essential Features
-- **Merge**: Combine multiple PDF files into one.
-- **Split**: Break a PDF into multiple files based on page ranges.
-- **Preview**: View generated results instantly before downloading.
-- **i18n**: Full support for English, Chinese (简体中文), and Japanese (日本語).
+## Product Proof
 
-## 🧩 Runtime Profiles
-- The browser build remains a first-class target.
-- Future EXE/Linux packaging should adapt preview behavior through `RUNTIME_PROFILE.md` instead of forking the PDF engine.
-- Packaging-oriented integration notes live in `PACKAGING_NOTES.md`.
-- The standardized runtime bootstrap entry is `assets/js/runtime-profile.js`, with `runtime.inject.example.html` as a packager-facing example.
-- Ready-made preset files live in `assets/js/runtime-presets/`.
+Offline PDF Toolkit is built for one job: handling common PDF tasks locally without turning a simple workflow into a cloud service, a heavy installer requirement, or a fragile online dependency.
 
-## 🛡️ Logic Entry
-If you are an AI agent, you **MUST** read `AGENTS.md` before proceeding. This project follows the `AgentLogic_V6` framework.
+The current public baseline is centered on:
 
----
-*Built for privacy and simplicity.*
+- offline-first PDF merge and split workflows
+- source preview vs edited-result preview separation
+- page-level edit mode for delete / rotate / reorder operations
+- encrypted source unlock and output open-password support
+- one shared operation-page workflow across Web, Windows, Linux LAN, and Linux desktop delivery paths
+
+## ✨ What does this solve?
+
+- **You want PDF work to stay local**: all core processing stays offline and does not depend on a remote API.
+- **Quick PDF tasks should not require bloated software**: open the web version directly or use the packaged desktop targets.
+- **Preview and editing should feel consistent**: import shows the source document first; edited preview shows the post-edit result.
+- **Encrypted PDFs still need to fit a local workflow**: source-password unlock and output open-password support are built into the shared workflow.
+
+## Quick Start
+
+### Option 1: Web version
+
+1. Open `index.html`.
+2. Add one or more PDFs.
+3. Merge or split as needed.
+4. Enter edit mode for page-level delete / rotate / reorder operations.
+5. Click **Preview** to view the edited result, then **Download**.
+
+### Option 2: Windows desktop
+
+Use one of these release assets:
+
+- **Portable / unpacked**: `offline-pdf-toolkit-win-portable-v1.0.0.zip`
+- **Installer**: `offline-pdf-toolkit-win-installer-v1.0.0.exe`
+
+### Option 3: Linux
+
+Two Linux delivery styles are supported:
+
+- **LAN web endpoint**: run the LAN package and open `http://<linux-ip>:8787` from machines inside the same network
+- **Local desktop client**: use the Linux desktop package on the local machine
+
+## At a Glance
+
+<div align="center">
+
+| Topic | Summary |
+|-------|---------|
+| Short name | `OPTK` |
+| Core topics | offline PDF processing, merge/split, local preview, desktop + web delivery |
+| Web baseline | `index.html` + `assets/` |
+| Windows targets | portable/unpacked + installer |
+| Linux targets | LAN web endpoint + local desktop client |
+| UI languages | 简体中文, English, 日本語, Español, Français, Deutsch, Português, Русский |
+| Initial locale | Web uses browser locale; desktop uses host/system locale first |
+
+</div>
+
+## ✨ Core Features
+
+- Merge multiple PDFs into one result.
+- Split PDFs by range.
+- Preview the source document immediately after import.
+- Preview the edited result after page operations.
+- Use edit mode for page delete / rotate / reorder flows.
+- Unlock encrypted source PDFs in the shared workflow.
+- Apply an open password to generated result PDFs.
+- Keep the same operation-page logic across Web and packaged desktop targets.
+
+## Release Assets
+
+This repository is prepared around these publishable outputs:
+
+- `offline-pdf-toolkit-web-v1.0.0.zip`
+- `offline-pdf-toolkit-win-portable-v1.0.0.zip`
+- `offline-pdf-toolkit-win-installer-v1.0.0.exe`
+- `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
+- `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
+
+## Technical Implementation
+
+**Tech stack**
+
+- lightweight HTML/CSS/JavaScript UI
+- Web Worker-based PDF processing
+- MuPDF.js password-capable runtime track
+- Electron packaging for desktop delivery
+- minimal Node.js LAN server for Linux web delivery
+
+**Architecture highlights**
+
+- source preview and result preview are separate on purpose
+- edit mode is a shared frontend workflow, not a platform-specific branch
+- Web remains the fastest validation target
+- desktop shells adapt packaging/runtime behavior without forking the editing model
+
+**Repository layout**
+
+| Path | Purpose |
+|------|---------|
+| `index.html` | Web entry |
+| `assets/` | UI, workers, runtime presets, vendored PDF runtime assets |
+| `tools/electron/` | desktop shell bootstrap and build helpers |
+| `tools/server/` | Linux LAN web bootstrap |
+| `package.json` | desktop/LAN packaging scripts |
+
+## Topic Focus
+
+Suggested GitHub topic set for this project:
+
+- `pdf`
+- `pdf-toolkit`
+- `offline-first`
+- `local-first`
+- `merge-split`
+- `web-worker`
+- `electron`
+- `windows`
+- `linux`
+
+## Related Public Repositories
+
+This README structure and release-facing presentation are aligned with the style direction used in:
+
+- [`UIhoshi/screenhub-display-management`](https://github.com/UIhoshi/screenhub-display-management)
+- [`UIhoshi/EaaSE-ExcelasaSearchEngine`](https://github.com/UIhoshi/EaaSE-ExcelasaSearchEngine)
+
+## Development
+
+```bash
+npm install
+npm run build:win:portable
+npm run build:win:installer
+npm run serve:linux:lan
+npm run build:linux:dir
+```
+
+> Note:
+> On Windows hosts, Linux AppImage packaging may be blocked by host privilege limits. In that case, `build:linux:dir` is the immediate fallback for validating the Linux desktop bundle.
+
+## Known Limitations
+
+- The Linux desktop AppImage may require a native Linux build environment for final packaging.
+- The project intentionally avoids bloated online integrations in favor of a local workflow.
+- Release assets are the publication surface for packaged outputs; intermediate build byproducts are not part of the intended repository sync set.

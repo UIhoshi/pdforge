@@ -21,6 +21,12 @@ const AppState = {
     splitResults: [],
     activeObjectUrls: new Set(),
     sourcePreviewUrls: new Map(),
+    sourcePreviewFiles: new Map(),
+    activePreview: {
+        kind: 'empty',
+        sourceFileId: null,
+        resultIndex: 0
+    },
     draggedIdx: null,
     isInternalDragging: false,
     runtime: null,
@@ -31,7 +37,28 @@ const AppState = {
     selectedPlaceholderKeys: [],
     placeholderSelectionAnchorKey: null,
     placeholderCardScale: 1,
+    placeholderDraggedKey: null,
+    placeholderDragTargetKey: null,
+    pageOrderMap: [],
+    excludedPageKeys: [],
+    deletedPageKeyHistory: [],
     pageRotationMap: {},
+    inputPasswordsByFileId: {},
+    outputSecurity: {
+        openPassword: ''
+    },
+    pdfEngineInfo: {
+        key: 'mupdfjs-browser-wasm-candidate',
+        name: 'mupdf.js',
+        mode: 'browser-wasm',
+        transport: 'wasm-classic-inline',
+        intendedRole: 'password-capable-candidate',
+        status: 'mupdfjs-file-compatible-candidate',
+        isExperimental: true,
+        supportsSourcePasswords: true,
+        supportsOutputPasswords: true
+    },
+    availablePdfEngines: [],
 
     get lang() {
         return i18n[this.currentLang];
@@ -105,19 +132,24 @@ function choosePreviewStrategy(runtime) {
         return 'download_only';
     }
 
+    if (runtime.isElectron) {
+        if (profile.supportsInlinePreview !== false) {
+            return 'iframe';
+        }
+        if (profile.supportsNewTabPreview) {
+            return 'new_tab';
+        }
+    }
+
     if (runtime.preferredPreviewStrategy) {
         return runtime.preferredPreviewStrategy;
     }
 
-    if (profile.hasNativeViewer) {
+    if (profile.hasNativeViewer && profile.supportsInlinePreview === false) {
         return 'new_tab';
     }
 
     if (!profile.supportsInlinePreview && profile.supportsNewTabPreview) {
-        return 'new_tab';
-    }
-
-    if (runtime.isElectron) {
         return 'new_tab';
     }
 
@@ -151,7 +183,16 @@ function createPdfWorker() {
     }
 
     const pdfLibUrl = new URL('assets/lib/pdf-lib.min.js', window.location.href).href;
-    const workerSource = PDF_WORKER_SOURCE.replace('__PDF_LIB_URL__', pdfLibUrl);
+    const passwordEngineAdapterUrl = new URL('assets/lib/password-engine/mupdfjs-adapter.js', window.location.href).href;
+    const passwordEngineClassicRuntimeUrl = new URL('assets/lib/password-engine/mupdf.browser-classic.js', window.location.href).href;
+    const passwordEngineClassicWasmUrl = new URL('assets/lib/password-engine/mupdf-wasm.browser-classic.js', window.location.href).href;
+    const passwordEngineInlineBinaryUrl = new URL('assets/lib/password-engine/mupdf-wasm.binary-inline.js', window.location.href).href;
+    const workerSource = PDF_WORKER_SOURCE
+        .replace('__PDF_LIB_URL__', pdfLibUrl)
+        .replace('__PASSWORD_ENGINE_ADAPTER_URL__', passwordEngineAdapterUrl)
+        .replace('__PASSWORD_ENGINE_CLASSIC_RUNTIME_URL__', passwordEngineClassicRuntimeUrl)
+        .replace('__PASSWORD_ENGINE_CLASSIC_WASM_URL__', passwordEngineClassicWasmUrl)
+        .replace('__PASSWORD_ENGINE_INLINE_BINARY_URL__', passwordEngineInlineBinaryUrl);
     const workerBlob = new Blob([workerSource], { type: 'application/javascript' });
     const workerUrl = URL.createObjectURL(workerBlob);
     const worker = new Worker(workerUrl);
@@ -199,34 +240,56 @@ function releaseActiveObjectUrls() {
 function releaseSourcePreviewUrls() {
     AppState.sourcePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     AppState.sourcePreviewUrls.clear();
+    AppState.sourcePreviewFiles.clear();
 }
 
-function setSplitResults(results = []) {
-    releaseActiveObjectUrls();
-    AppState.splitResults = results.map((result) => {
+function materializeResultUrls(results = [], trackUrls = true) {
+    return results.map((result) => {
         if (!result) return result;
         if (result.url) {
-            AppState.activeObjectUrls.add(result.url);
+            if (trackUrls) AppState.activeObjectUrls.add(result.url);
             return result;
         }
 
         const blob = new Blob([result.bytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
-        AppState.activeObjectUrls.add(url);
+        if (trackUrls) AppState.activeObjectUrls.add(url);
         return { ...result, url };
     });
+}
+
+function revokeMaterializedResultUrls(results = []) {
+    results.forEach((result) => {
+        if (result && result.url) {
+            URL.revokeObjectURL(result.url);
+        }
+    });
+}
+
+function setSplitResults(results = []) {
+    releaseActiveObjectUrls();
+    AppState.splitResults = materializeResultUrls(results, true);
 }
 
 function clearSplitResults() {
     setSplitResults([]);
 }
 
+function getSourcePreviewFile(fileEntry) {
+    if (!fileEntry) return null;
+    if (AppState.sourcePreviewFiles.has(fileEntry.id)) {
+        return AppState.sourcePreviewFiles.get(fileEntry.id);
+    }
+    return fileEntry.fileRef || null;
+}
+
 function getSourcePreviewUrl(fileEntry) {
-    if (!fileEntry || !fileEntry.fileRef) return '';
+    const previewFile = getSourcePreviewFile(fileEntry);
+    if (!previewFile) return '';
     if (AppState.sourcePreviewUrls.has(fileEntry.id)) {
         return AppState.sourcePreviewUrls.get(fileEntry.id);
     }
-    const url = URL.createObjectURL(fileEntry.fileRef);
+    const url = URL.createObjectURL(previewFile);
     AppState.sourcePreviewUrls.set(fileEntry.id, url);
     return url;
 }
@@ -265,6 +328,7 @@ async function addFilesToQueue(files, onProgress, onError) {
     });
 
     AppState.fileQueue.push(...queueEntries);
+    return queueEntries;
 }
 
 async function removeFileFromQueue(idx) {
@@ -280,6 +344,8 @@ async function removeFileFromQueue(idx) {
         URL.revokeObjectURL(previewUrl);
         AppState.sourcePreviewUrls.delete(file.id);
     }
+    AppState.sourcePreviewFiles.delete(file.id);
+    delete AppState.inputPasswordsByFileId[file.id];
     if (AppState.fileQueue.length === 0) {
         clearSplitResults();
     }
@@ -298,13 +364,52 @@ async function reorderFiles(fromIdx, toIdx) {
     }
 }
 
+async function unlockSourceFile(fileId, password) {
+    const result = await sendWorkerRequest('UNLOCK_FILE', {
+        fileId: fileId,
+        password: password || ''
+    });
+
+    if (result && result.error) {
+        throw new Error(result.error);
+    }
+
+    const queueIndex = AppState.fileQueue.findIndex(function (file) {
+        return file.id === fileId;
+    });
+    if (queueIndex >= 0 && result && result.id) {
+        AppState.fileQueue[queueIndex] = {
+            ...AppState.fileQueue[queueIndex],
+            ...result
+        };
+        if (password) {
+            AppState.inputPasswordsByFileId[fileId] = password;
+        }
+        if (result.previewBytes) {
+            const oldUrl = AppState.sourcePreviewUrls.get(fileId);
+            if (oldUrl) {
+                URL.revokeObjectURL(oldUrl);
+            }
+            const previewBlob = new Blob([result.previewBytes], { type: 'application/pdf' });
+            AppState.sourcePreviewFiles.set(fileId, previewBlob);
+            const previewUrl = URL.createObjectURL(previewBlob);
+            AppState.sourcePreviewUrls.set(fileId, previewUrl);
+        }
+    }
+
+    return result;
+}
+
 async function processPDF(isDownload, options = {}) {
     const {
         rangeStr,
         deletePagesStr = '',
-        password = '',
+        excludedPageKeys = [],
+        outputSecurity = {},
+        pageOrderMap = [],
         rotateMap = {},
-        promptRename
+        promptRename,
+        persistResults = true
     } = options;
     if (AppState.fileQueue.length === 0) return;
 
@@ -325,7 +430,10 @@ async function processPDF(isDownload, options = {}) {
         mode: AppState.currentMode,
         rangeStr: effectiveRangeStr,
         deletePages: deletePagesStr,
-        password,
+        excludedPageKeys,
+        inputPasswordsByFileId: AppState.inputPasswordsByFileId,
+        outputSecurity,
+        pageOrderMap,
         rotateMap,
         fileName: finalName
     });
@@ -334,8 +442,67 @@ async function processPDF(isDownload, options = {}) {
         return { success: false, error: result.error };
     }
 
-    setSplitResults(result);
-    return { success: true };
+    if (persistResults) {
+        setSplitResults(result);
+        return { success: true, results: AppState.splitResults };
+    }
+
+    return {
+        success: true,
+        results: materializeResultUrls(result, false)
+    };
+}
+
+function hasLockedFilesInQueue() {
+    return AppState.fileQueue.some(function (file) {
+        return !!file.needsPassword;
+    });
+}
+
+async function fetchPdfEngineInfo() {
+    const result = await sendWorkerRequest('GET_ENGINE_INFO', {});
+    if (result && !result.error && result.name) {
+        AppState.pdfEngineInfo = {
+            key: result.key || result.activeEngineKey || 'pdf-lib-browser',
+            name: result.name,
+            mode: result.mode || 'browser-js',
+            transport: result.transport || 'unknown',
+            intendedRole: result.intendedRole || 'unknown',
+            status: result.status || 'unknown',
+            isExperimental: !!result.isExperimental,
+            supportsSourcePasswords: !!result.supportsSourcePasswords,
+            supportsOutputPasswords: !!result.supportsOutputPasswords
+        };
+        AppState.availablePdfEngines = Array.isArray(result.availableEngines)
+            ? result.availableEngines.slice()
+            : [];
+    }
+}
+
+async function setActivePdfEngine(engineKey) {
+    const result = await sendWorkerRequest('SET_ENGINE', {
+        engineKey: engineKey
+    });
+    if (result && result.error) {
+        throw new Error(result.error);
+    }
+    if (result && result.name) {
+        AppState.pdfEngineInfo = {
+            key: result.key || result.activeEngineKey || engineKey,
+            name: result.name,
+            mode: result.mode || 'browser-js',
+            transport: result.transport || 'unknown',
+            intendedRole: result.intendedRole || 'unknown',
+            status: result.status || 'unknown',
+            isExperimental: !!result.isExperimental,
+            supportsSourcePasswords: !!result.supportsSourcePasswords,
+            supportsOutputPasswords: !!result.supportsOutputPasswords
+        };
+        AppState.availablePdfEngines = Array.isArray(result.availableEngines)
+            ? result.availableEngines.slice()
+            : [];
+    }
+    return AppState.pdfEngineInfo;
 }
 
 window.addEventListener('beforeunload', () => {
