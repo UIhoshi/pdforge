@@ -112,6 +112,15 @@ This repository is prepared around these publishable outputs:
 - Web remains the fastest validation target
 - desktop shells adapt packaging/runtime behavior without forking the editing model
 
+## Collaboration
+
+This project is published under **UIhoshi** and developed through a practical AI-collaboration workflow.
+
+- **Project owner / publisher**: UIhoshi
+- **AI engineering collaborators used in the workflow**: Codex, Gemini
+
+Git commit authorship and public release ownership should be attributed to **UIhoshi**, while the repository README and project notes may explicitly describe the multi-agent collaboration process behind the work.
+
 **Repository layout**
 
 | Path | Purpose |
