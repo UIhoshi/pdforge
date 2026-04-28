@@ -28,7 +28,6 @@ La base publique actuelle met l’accent sur :
 - une composition flexible fusion + découpe
 - une édition page par page : suppression unitaire, rotation et réordonnancement
 - une séparation entre l’aperçu source et l’aperçu du résultat édité
-- le déverrouillage des PDF chiffrés et le mot de passe d’ouverture pour la sortie
 
 ## Points forts
 

@@ -70,12 +70,6 @@ Do not start implementation before the startup loop is complete.
                 <input type="text" id="deletePagesInput" placeholder="e.g. 2-5, 8-10">
             </div>
 
-            <div class="control-group" id="securityControlGroup">
-                <label id="ui-passwordLabel" for="passwordInput" style="font-size:0.85rem; font-weight:bold; display:block; margin-bottom:5px;">Output Open Password</label>
-                <input type="password" id="passwordInput" placeholder="Reserved for future encrypted export support">
-                <div id="passwordHint" class="field-hint"></div>
-            </div>
-
             <button class="btn btn-main" id="ui-previewBtn" onclick="handleProcess(false)">Preview</button>
             <div class="action-row">
                 <button class="btn btn-secondary" id="ui-openTabBtn" onclick="handleOpenCurrentPreviewInNewTab()">Open in New Tab</button>
@@ -114,25 +108,6 @@ Do not start implementation before the startup loop is complete.
             <p id="ui-empty">Drag PDFs anywhere to add</p>
         </div>
         <iframe id="pdfPreview" title="PDF Preview"></iframe>
-    </div>
-
-    <div id="passwordModal" class="password-modal" aria-hidden="true">
-        <div class="password-modal-backdrop"></div>
-        <div class="password-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="ui-passwordModalTitle">
-            <div class="password-modal-header">
-                <div id="ui-passwordModalTitle" class="password-modal-title">输入源 PDF 密码</div>
-                <div id="ui-passwordModalFileName" class="password-modal-file">combined.pdf</div>
-            </div>
-            <div id="ui-passwordModalHint" class="password-modal-hint">请输入该源 PDF 的打开密码：</div>
-            <div class="password-modal-input-wrap">
-                <input type="password" id="passwordModalInput" class="password-modal-input" autocomplete="current-password">
-                <button id="ui-passwordModalToggleBtn" class="password-modal-toggle" type="button" aria-label="Toggle password visibility">👁</button>
-            </div>
-            <div class="password-modal-actions">
-                <button class="btn btn-secondary btn-modal-cancel" id="ui-passwordModalCancelBtn" type="button">取消</button>
-                <button class="btn btn-main btn-modal-confirm" id="ui-passwordModalConfirmBtn" type="button">确定</button>
-            </div>
-        </div>
     </div>
 
     <!-- Scripts -->

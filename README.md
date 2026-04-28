@@ -28,7 +28,6 @@ The current public baseline is centered on:
 - flexible merge and split flows that can be combined freely for practical PDF cleanup work
 - source preview vs edited-result preview separation
 - page-level edit mode for single-page delete / rotate / reorder operations
-- encrypted source unlock and output open-password support
 - one shared operation-page workflow across Web, Windows, Linux LAN, and Linux desktop delivery paths
 
 ## ✨ What does this solve?
@@ -38,7 +37,6 @@ The current public baseline is centered on:
 - **You want more than rigid merge-or-split utilities**: the toolkit is built around flexible composition, so merge, split, delete, rotate, and reorder can work together instead of being isolated one-shot actions.
 - **Quick PDF tasks should not require bloated software**: open the web version directly or use the packaged desktop targets.
 - **Preview and editing should feel consistent**: import shows the source document first; edited preview shows the post-edit result.
-- **Encrypted PDFs still need to fit a local workflow**: source-password unlock and output open-password support are built into the shared workflow.
 
 ## Quick Start
 
@@ -87,8 +85,6 @@ Two Linux delivery styles are supported:
 - Preview the source document immediately after import.
 - Preview the edited result after page operations.
 - Use edit mode for single-page delete / rotate / reorder flows.
-- Unlock encrypted source PDFs in the shared workflow.
-- Apply an open password to generated result PDFs.
 - Keep the same operation-page logic across Web and packaged desktop targets.
 - Keep Linux LAN as a same-network served mode instead of labeling it as a fully offline local-only package.
 
@@ -115,7 +111,7 @@ This repository is prepared around these publishable outputs:
 
 - lightweight HTML/CSS/JavaScript UI
 - Web Worker-based PDF processing
-- MuPDF.js password-capable runtime track
+- pdf-lib-based lightweight processing runtime
 - Electron packaging for desktop delivery
 - minimal Node.js LAN server for Linux web delivery
 
@@ -140,7 +136,7 @@ Git commit authorship and public release ownership should be attributed to **UIh
 | Path | Purpose |
 |------|---------|
 | `index.html` | Web entry |
-| `assets/` | UI, workers, runtime presets, vendored PDF runtime assets |
+| `assets/` | UI, workers, runtime presets, preview/runtime assets |
 | `tools/electron/` | desktop shell bootstrap and build helpers |
 | `tools/server/` | Linux LAN web bootstrap |
 | `package.json` | desktop/LAN packaging scripts |

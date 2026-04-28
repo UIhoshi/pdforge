@@ -28,7 +28,6 @@ O foco atual da versão pública é:
 - composição flexível de mesclagem e divisão
 - edição por página: exclusão individual, rotação e reordenação
 - separação entre pré-visualização do arquivo original e do resultado editado
-- desbloqueio de PDFs protegidos e senha de abertura para o PDF gerado
 
 ## Principais vantagens
 

@@ -29,8 +29,6 @@ const UI = {
     rangeControlGroup: document.getElementById('rangeControlGroup'),
     rangeInput: document.getElementById('rangeInput'),
     deletePagesInput: document.getElementById('deletePagesInput'),
-    passwordInput: document.getElementById('passwordInput'),
-    passwordHint: document.getElementById('passwordHint'),
     status: document.getElementById('status'),
     openTabBtn: document.getElementById('ui-openTabBtn'),
     previewStatusBanner: document.getElementById('previewStatusBanner'),
@@ -45,14 +43,6 @@ const UI = {
     gridHint: document.getElementById('thumbStripHint'),
     grid: document.getElementById('thumbStrip'),
     gridContextMenu: document.getElementById('thumbStripContextMenu'),
-    passwordModal: document.getElementById('passwordModal'),
-    passwordModalTitle: document.getElementById('ui-passwordModalTitle'),
-    passwordModalFileName: document.getElementById('ui-passwordModalFileName'),
-    passwordModalHint: document.getElementById('ui-passwordModalHint'),
-    passwordModalInput: document.getElementById('passwordModalInput'),
-    passwordModalToggleBtn: document.getElementById('ui-passwordModalToggleBtn'),
-    passwordModalConfirmBtn: document.getElementById('ui-passwordModalConfirmBtn'),
-    passwordModalCancelBtn: document.getElementById('ui-passwordModalCancelBtn'),
 
     updateAll() {
         const lang = AppState.lang;
@@ -70,7 +60,6 @@ const UI = {
         document.getElementById('ui-downloadBtn').innerText = lang.downloadBtn;
         document.getElementById('ui-openTabBtn').innerText = lang.openTabBtn;
         document.getElementById('ui-deleteLabel').innerText = lang.deleteLabel;
-        document.getElementById('ui-passwordLabel').innerText = lang.outputPasswordLabel;
         document.getElementById('ui-empty').innerText = lang.empty;
         document.getElementById('ui-dropHint').innerText = lang.dropHint;
         document.getElementById('ui-deleteSelectedBtn').innerText = lang.deleteSelectedBtn;
@@ -82,15 +71,6 @@ const UI = {
         document.getElementById('ui-contextRotateCw').innerText = lang.contextRotateCw;
         document.getElementById('ui-contextRotateCcw').innerText = lang.contextRotateCcw;
         document.getElementById('ui-contextClear').innerText = lang.contextClear;
-        this.passwordModalTitle.innerText = lang.unlockFileDialogTitle;
-        this.passwordModalHint.innerText = lang.unlockFilePrompt;
-        this.passwordModalConfirmBtn.innerText = lang.unlockFileDialogConfirm;
-        this.passwordModalCancelBtn.innerText = lang.unlockFileDialogCancel;
-        this.passwordInput.placeholder = lang.outputPasswordPlaceholder;
-        this.passwordInput.disabled = !AppState.pdfEngineInfo.supportsOutputPasswords;
-        this.passwordHint.innerText = AppState.pdfEngineInfo.supportsOutputPasswords
-            ? lang.outputPasswordHintSupported.replace('{engine}', AppState.pdfEngineInfo.name)
-            : lang.outputPasswordHintUnsupported.replace('{engine}', AppState.pdfEngineInfo.name);
         this.switchModeUI(AppState.currentMode);
         this.renderFileList();
         this.renderPlaceholderGrid();
@@ -119,24 +99,16 @@ const UI = {
         this.fileList.innerHTML = '';
         AppState.fileQueue.forEach((item, index) => {
             const div = document.createElement('div');
-            div.className = 'file-item' + (item.needsPassword ? ' locked' : '');
+            div.className = 'file-item';
             div.draggable = true;
-            const pageText = item.needsPassword ? lang.filePasswordRequiredPages : `${item.pages}p`;
-            const stateText = item.needsPassword
-                ? (item.lockReason === 'engine_unsupported'
-                    ? lang.filePasswordRequiredUnsupported.replace('{engine}', AppState.pdfEngineInfo.name)
-                    : lang.filePasswordRequired)
-                : (AppState.currentMode === 'split' && index === 0 ? lang.fileReadyAsSplitTarget : lang.fileReady);
-            const unlockButtonHtml = item.needsPassword && AppState.pdfEngineInfo.supportsSourcePasswords
-                ? `<button class="btn-unlock" onclick="handleUnlockFile('${item.id.replace(/'/g, "\\'")}')">${lang.unlockFileBtn}</button>`
-                : '';
+            const pageText = `${item.pages}p`;
+            const stateText = AppState.currentMode === 'split' && index === 0 ? lang.fileReadyAsSplitTarget : lang.fileReady;
             div.innerHTML = `
                 <span class="drag-handle">⠿</span>
                 <div class="file-info">
                     <div class="file-name-row">${index === 0 && AppState.currentMode === 'split' ? lang.target : ''}${escapeHtml(item.name)} (${pageText})</div>
                     <div class="file-state-row">${stateText}</div>
                 </div>
-                ${unlockButtonHtml}
                 <button class="btn-del" onclick="handleRemoveFile(${index})" title="Remove">×</button>
             `;
             div.ondragstart = () => {
@@ -205,7 +177,7 @@ const UI = {
 
     showSourcePreview(fileId) {
         const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
-        if (!fileEntry || !fileEntry.fileRef || fileEntry.needsPassword) return;
+        if (!fileEntry || !fileEntry.fileRef) return;
         const sourceUrl = getSourcePreviewUrl(fileEntry);
         if (!sourceUrl) return;
         this.emptyHint.style.display = 'none';
@@ -259,7 +231,7 @@ const UI = {
 
     openSourcePreviewInNewTab(fileId) {
         const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
-        if (!fileEntry || fileEntry.needsPassword) return false;
+        if (!fileEntry) return false;
         const sourceUrl = getSourcePreviewUrl(fileEntry);
         if (!sourceUrl) return false;
         const opened = window.open(sourceUrl, '_blank', 'noopener');
@@ -404,6 +376,14 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+function formatUiError(message) {
+    const text = String(message || '');
+    if (text.includes('Password-protected source PDFs are not supported')) {
+        return AppState.lang.filePasswordRequiredUnsupported.replace('{engine}', AppState.pdfEngineInfo.name);
+    }
+    return text;
+}
+
 function resetPlaceholderState() {
     AppState.placeholderGridEnabled = false;
     AppState.placeholderDescriptors = [];
@@ -427,91 +407,6 @@ function invalidateResultsIfNeeded(reasonText) {
     UI.setStatus(reasonText || AppState.lang.resultsCleared);
 }
 
-function requestSourcePassword(fileEntry, rememberedPassword = '') {
-    return new Promise((resolve) => {
-        const modal = UI.passwordModal;
-        const input = UI.passwordModalInput;
-        const confirmBtn = UI.passwordModalConfirmBtn;
-        const cancelBtn = UI.passwordModalCancelBtn;
-        const previousActive = document.activeElement;
-
-        UI.passwordModalTitle.innerText = AppState.lang.unlockFileDialogTitle;
-        UI.passwordModalHint.innerText = AppState.lang.unlockFilePrompt;
-        UI.passwordModalFileName.innerText = fileEntry ? fileEntry.name : '';
-        input.value = rememberedPassword || '';
-        input.type = 'password';
-        UI.passwordModalToggleBtn.innerText = '👁';
-        modal.classList.add('show');
-        modal.setAttribute('aria-hidden', 'false');
-
-        const cleanup = (value) => {
-            modal.classList.remove('show');
-            modal.setAttribute('aria-hidden', 'true');
-            confirmBtn.removeEventListener('click', onConfirm);
-            cancelBtn.removeEventListener('click', onCancel);
-            modal.removeEventListener('click', onBackdropClick);
-            document.removeEventListener('keydown', onKeyDown, true);
-            if (previousActive && typeof previousActive.focus === 'function') previousActive.focus();
-            resolve(value);
-        };
-
-        const onConfirm = () => cleanup(input.value);
-        const onCancel = () => cleanup(null);
-        const onBackdropClick = (event) => {
-            if (event.target === modal || event.target.classList.contains('password-modal-backdrop')) {
-                onCancel();
-            }
-        };
-        const onKeyDown = (event) => {
-            if (!modal.classList.contains('show')) return;
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                onCancel();
-                return;
-            }
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                onConfirm();
-            }
-        };
-
-        confirmBtn.addEventListener('click', onConfirm);
-        cancelBtn.addEventListener('click', onCancel);
-        modal.addEventListener('click', onBackdropClick);
-        document.addEventListener('keydown', onKeyDown, true);
-
-        requestAnimationFrame(() => {
-            input.focus();
-            input.select();
-        });
-    });
-}
-
-async function promptUnlockFileFlow(fileId, { silentCancel = false } = {}) {
-    const lang = AppState.lang;
-    const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
-    if (!fileEntry || !fileEntry.needsPassword) return false;
-
-    const rememberedPassword = AppState.inputPasswordsByFileId[fileId] || '';
-    const password = await requestSourcePassword(fileEntry, rememberedPassword);
-    if (password === null) {
-        if (!silentCancel) UI.setStatus(lang.unlockFileCancelled);
-        return false;
-    }
-
-    UI.setStatus(lang.unlockFileBusy, true);
-    try {
-        await unlockSourceFile(fileId, password);
-        UI.renderFileList();
-        UI.renderPlaceholderGrid();
-        UI.setStatus(lang.unlockFileSuccess);
-        return true;
-    } catch (error) {
-        UI.setStatus(error.message || lang.unlockFileFailed);
-        return false;
-    }
-}
-
 async function previewImportedFiles(importedEntries, hadResults) {
     if (!Array.isArray(importedEntries) || importedEntries.length === 0) {
         if (AppState.fileQueue.length === 0) UI.resetPreview();
@@ -519,14 +414,6 @@ async function previewImportedFiles(importedEntries, hadResults) {
     }
 
     for (const entry of importedEntries) {
-        if (entry.needsPassword) {
-            const unlocked = await promptUnlockFileFlow(entry.id, { silentCancel: true });
-            if (unlocked) {
-                UI.presentSourcePreview(entry.id);
-                return;
-            }
-            continue;
-        }
         UI.presentSourcePreview(entry.id);
         return;
     }
@@ -548,7 +435,7 @@ async function importDesktopLaunchFiles(filePayloads = []) {
     const hadResults = AppState.splitResults.length > 0;
     UI.setStatus(AppState.lang.statusProcessing, true);
     resetPlaceholderState();
-    const importedEntries = await addFilesToQueue(pdfFiles, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+    const importedEntries = await addFilesToQueue(pdfFiles, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
     UI.renderFileList();
     UI.renderPlaceholderGrid();
     if (hadResults) invalidateResultsIfNeeded(AppState.lang.resultsCleared);
@@ -958,7 +845,6 @@ async function rerunPreviewAfterGridAction(statusText) {
         rangeStr: UI.rangeInput.value.trim(),
         deletePagesStr: UI.deletePagesInput.value.trim(),
         excludedPageKeys: AppState.excludedPageKeys,
-        outputSecurity: AppState.outputSecurity,
         pageOrderMap: AppState.pageOrderMap,
         rotateMap: AppState.pageRotationMap,
         promptRename: () => 'combined.pdf'
@@ -1111,7 +997,7 @@ async function handleFileSelect(input) {
     const hadResults = AppState.splitResults.length > 0;
     UI.setStatus(AppState.lang.statusProcessing, true);
     resetPlaceholderState();
-    const importedEntries = await addFilesToQueue(input.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+    const importedEntries = await addFilesToQueue(input.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
     input.value = '';
     UI.renderFileList();
     UI.renderPlaceholderGrid();
@@ -1137,22 +1023,11 @@ async function handleRemoveFile(idx) {
     if (AppState.fileQueue.length === 0) {
         UI.resetPreview();
     } else if (AppState.activePreview.kind === 'source' && removedFile && AppState.activePreview.sourceFileId === removedFile.id) {
-        const nextSource = AppState.fileQueue.find((file) => !file.needsPassword && file.fileRef);
+        const nextSource = AppState.fileQueue.find((file) => file.fileRef);
         if (nextSource) UI.presentSourcePreview(nextSource.id);
         else UI.resetPreview();
     }
     UI.setStatus('');
-}
-
-async function handleUnlockFile(fileId) {
-    const unlocked = await promptUnlockFileFlow(fileId);
-    if (!unlocked) return;
-    if (AppState.splitResults.length) {
-        invalidateResultsIfNeeded(AppState.lang.unlockFileSuccess);
-        return;
-    }
-    UI.presentSourcePreview(fileId);
-    UI.setStatus(AppState.lang.unlockFileSuccess);
 }
 
 function handleSwitchMode(mode) {
@@ -1172,7 +1047,6 @@ async function handleProcess(isDownload) {
     const lang = AppState.lang;
     const rangeStr = UI.rangeInput.value.trim();
     const deletePagesStr = UI.deletePagesInput.value.trim();
-    const outputPassword = UI.passwordInput.value.trim();
 
     if (AppState.currentMode === 'split' && rangeStr && !isValidSplitRangeInput(rangeStr)) {
         UI.setStatus(lang.invalidSplitRange);
@@ -1182,31 +1056,16 @@ async function handleProcess(isDownload) {
         UI.setStatus(lang.invalidDeleteRange);
         return;
     }
-    if (hasLockedFilesInQueue()) {
-        UI.setStatus(lang.sourcePasswordRequiredProcessBlocked.replace('{engine}', AppState.pdfEngineInfo.name));
-        return;
-    }
-    if (outputPassword && !AppState.pdfEngineInfo.supportsOutputPasswords) {
-        UI.setStatus(lang.outputPasswordUnsupported.replace('{engine}', AppState.pdfEngineInfo.name));
-        return;
-    }
-
-    AppState.outputSecurity.openPassword = outputPassword;
-    const useEncryptedOutput = isDownload && !!outputPassword;
-    const effectiveOutputSecurity = useEncryptedOutput
-        ? AppState.outputSecurity
-        : { openPassword: '' };
 
     UI.setStatus(lang.statusProcessing, true);
     const result = await processPDF(isDownload, {
         rangeStr,
         deletePagesStr,
         excludedPageKeys: AppState.excludedPageKeys,
-        outputSecurity: effectiveOutputSecurity,
         pageOrderMap: AppState.pageOrderMap,
         rotateMap: AppState.pageRotationMap,
         promptRename: () => prompt(lang.promptRename, 'combined.pdf'),
-        persistResults: !useEncryptedOutput
+        persistResults: true
     });
 
     if (result && result.cancelled) {
@@ -1218,18 +1077,11 @@ async function handleProcess(isDownload) {
         if (!isDownload) {
             AppState.placeholderGridEnabled = false;
         }
-        if (!useEncryptedOutput) {
-            UI.updateResultBar();
-            UI.renderPlaceholderGrid();
-            if (AppState.splitResults.length > 0) UI.presentPreview(0);
-        }
-        if (useEncryptedOutput) UI.renderPlaceholderGrid();
+        UI.updateResultBar();
+        UI.renderPlaceholderGrid();
+        if (AppState.splitResults.length > 0) UI.presentPreview(0);
         if (isDownload) {
-            const downloadResults = useEncryptedOutput ? (result.results || []) : AppState.splitResults;
-            downloadResults.forEach((res) => triggerDownloadForResult(res));
-            if (useEncryptedOutput) {
-                window.setTimeout(() => revokeMaterializedResultUrls(downloadResults), 15000);
-            }
+            AppState.splitResults.forEach((res) => triggerDownloadForResult(res));
         }
         UI.setStatus(lang.statusDone);
     } else {
@@ -1290,7 +1142,7 @@ window.addEventListener('drop', async (e) => {
         const hadResults = AppState.splitResults.length > 0;
         UI.setStatus(AppState.lang.statusProcessing, true);
         resetPlaceholderState();
-        const importedEntries = await addFilesToQueue(e.dataTransfer.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(err));
+        const importedEntries = await addFilesToQueue(e.dataTransfer.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
         UI.renderFileList();
         UI.renderPlaceholderGrid();
         if (hadResults) {
@@ -1347,20 +1199,6 @@ window.addEventListener('keydown', (event) => {
     UI.deletePagesInput.addEventListener('input', () => {
         invalidateResultsIfNeeded(AppState.lang.resultsCleared);
         UI.renderPlaceholderGrid();
-    });
-    UI.passwordInput.addEventListener('input', () => {
-        AppState.outputSecurity.openPassword = UI.passwordInput.value.trim();
-    });
-    UI.passwordModalToggleBtn.addEventListener('click', () => {
-        const input = UI.passwordModalInput;
-        const showing = input.type === 'text';
-        input.type = showing ? 'password' : 'text';
-        UI.passwordModalToggleBtn.innerText = showing ? '👁' : '🙈';
-        input.focus();
-        const length = input.value.length;
-        try {
-            input.setSelectionRange(length, length);
-        } catch {}
     });
     UI.defaultPromptLaterBtn.addEventListener('click', () => {
         localStorage.setItem('pdftool:desktop-default-dismissed', '1');

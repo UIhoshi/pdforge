@@ -18,49 +18,6 @@ globalThis.PDF_WORKER_SOURCE = String.raw`/**
 importScripts("__PDF_LIB_URL__");
 
 let workerFileQueue = [];
-const PASSWORD_ENGINE_ASSETS = Object.freeze({
-    adapterUrl: "__PASSWORD_ENGINE_ADAPTER_URL__",
-    classicRuntimeUrl: "__PASSWORD_ENGINE_CLASSIC_RUNTIME_URL__",
-    classicWasmUrl: "__PASSWORD_ENGINE_CLASSIC_WASM_URL__",
-    inlineBinaryUrl: "__PASSWORD_ENGINE_INLINE_BINARY_URL__"
-});
-let passwordEngineRuntimePromise = null;
-
-function isUsableAssetUrl(url) {
-    return typeof url === 'string'
-        && !!url
-        && !/^__.+__$/.test(url);
-}
-
-async function ensurePasswordCapableRuntime() {
-    if (passwordEngineRuntimePromise) {
-        return passwordEngineRuntimePromise;
-    }
-
-    passwordEngineRuntimePromise = (async function () {
-        if (!isUsableAssetUrl(PASSWORD_ENGINE_ASSETS.adapterUrl)) {
-            throw new Error('The password-capable browser engine adapter asset is not configured yet.');
-        }
-
-        importScripts(PASSWORD_ENGINE_ASSETS.adapterUrl);
-
-        if (typeof globalThis.createPasswordCapablePdfEngineRuntime !== 'function') {
-            throw new Error('The password-capable browser engine adapter asset loaded, but no runtime factory was exposed.');
-        }
-
-        return await globalThis.createPasswordCapablePdfEngineRuntime({
-            classicRuntimeUrl: isUsableAssetUrl(PASSWORD_ENGINE_ASSETS.classicRuntimeUrl) ? PASSWORD_ENGINE_ASSETS.classicRuntimeUrl : '',
-            classicWasmUrl: isUsableAssetUrl(PASSWORD_ENGINE_ASSETS.classicWasmUrl) ? PASSWORD_ENGINE_ASSETS.classicWasmUrl : '',
-            inlineBinaryUrl: isUsableAssetUrl(PASSWORD_ENGINE_ASSETS.inlineBinaryUrl) ? PASSWORD_ENGINE_ASSETS.inlineBinaryUrl : '',
-            transport: 'wasm-classic-inline'
-        });
-    })().catch(function (error) {
-        passwordEngineRuntimePromise = null;
-        throw error;
-    });
-
-    return passwordEngineRuntimePromise;
-}
 
 function createPdfLibBrowserEngine() {
     return {
@@ -81,13 +38,11 @@ function createPdfLibBrowserEngine() {
             const message = error instanceof Error ? error.message : String(error || '');
             if (/encrypted/i.test(message)) {
                 return {
-                    isEncrypted: true,
-                    lockReason: this.info.supportsSourcePasswords ? 'password_required' : 'engine_unsupported'
+                    isEncrypted: true
                 };
             }
             return {
-                isEncrypted: false,
-                lockReason: null
+                isEncrypted: false
             };
         },
 
@@ -110,34 +65,11 @@ function createPdfLibBrowserEngine() {
             };
         },
 
-        async unlockSource(buffer, password) {
-            if (!this.info.supportsSourcePasswords) {
-                throw new Error('Source password unlock is not supported by the current pdf-lib browser engine.');
-            }
-            return this.inspectSource(buffer, {
-                password: password
-            });
-        },
-
-        async buildSourcePreviewBytes() {
-            return null;
-        },
-
         async createOutputDocument() {
             return PDFLib.PDFDocument.create();
         },
 
-        async loadQueuedSource(fileEntry, inputPasswordsByFileId) {
-            if (fileEntry.needsPassword) {
-                throw new Error('Source PDF is still locked and cannot be loaded by the current engine.');
-            }
-            const inputPasswords = inputPasswordsByFileId && typeof inputPasswordsByFileId === 'object'
-                ? inputPasswordsByFileId
-                : {};
-            const password = inputPasswords[fileEntry.id];
-            if (password && !this.info.supportsSourcePasswords) {
-                throw new Error('Source passwords were provided, but the current ' + this.info.name + ' engine cannot use them.');
-            }
+        async loadQueuedSource(fileEntry) {
             return this.loadSource(fileEntry.buffer);
         },
 
@@ -163,140 +95,8 @@ function createPdfLibBrowserEngine() {
             });
         },
 
-        validateOutputSecurity(outputSecurity) {
-            const normalizedOutputSecurity = outputSecurity && typeof outputSecurity === 'object' ? outputSecurity : {};
-            if (normalizedOutputSecurity.openPassword && !this.info.supportsOutputPasswords) {
-                throw new Error('Output password protection is not supported by the current ' + this.info.name + ' engine.');
-            }
-            return normalizedOutputSecurity;
-        },
-
-        ensureQueueProcessable(queueEntries, inputPasswordsByFileId, outputSecurity) {
-            const lockedEntry = queueEntries.find(function (file) { return file.needsPassword; });
-            if (lockedEntry) {
-                const reason = lockedEntry.lockReason === 'password_required'
-                    ? 'One or more source PDFs still require a password before processing can continue.'
-                    : 'One or more source PDFs are password-protected. The current engine cannot unlock encrypted input files yet.';
-                throw new Error(reason);
-            }
-            const inputPasswords = inputPasswordsByFileId && typeof inputPasswordsByFileId === 'object'
-                ? inputPasswordsByFileId
-                : {};
-            if (Object.keys(inputPasswords).length > 0 && !this.info.supportsSourcePasswords) {
-                throw new Error('Source passwords were supplied, but the current ' + this.info.name + ' engine cannot consume them.');
-            }
-            return this.validateOutputSecurity(outputSecurity);
-        }
-    };
-}
-
-function createPasswordCapableWasmCandidateEngine() {
-    return {
-        key: 'mupdfjs-browser-wasm-candidate',
-        info: {
-            key: 'mupdfjs-browser-wasm-candidate',
-            name: 'mupdf.js',
-            mode: 'browser-wasm',
-            transport: 'wasm-classic-inline',
-            intendedRole: 'password-capable-candidate',
-            status: 'mupdfjs-file-compatible-candidate',
-            isExperimental: true,
-            supportsSourcePasswords: true,
-            supportsOutputPasswords: true
-        },
-
-        classifySourceLoadError(error) {
-            const message = error instanceof Error ? error.message : String(error || '');
-            if (/encrypted/i.test(message)) {
-                return {
-                    isEncrypted: true,
-                    lockReason: 'password_required'
-                };
-            }
-            return {
-                isEncrypted: false,
-                lockReason: null
-            };
-        },
-
-        async loadSource(buffer, options) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.loadSource(buffer, options || {});
-        },
-
-        async inspectSource(buffer, options) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.inspectSource(buffer, options || {});
-        },
-
-        async unlockSource(buffer, password) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.unlockSource(buffer, password || '');
-        },
-
-        async buildSourcePreviewBytes(buffer, password) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.buildSourcePreviewBytes(buffer, password || '');
-        },
-
-        async createOutputDocument() {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.createOutputDocument();
-        },
-
-        async loadQueuedSource(fileEntry, inputPasswordsByFileId) {
-            const runtime = await ensurePasswordCapableRuntime();
-            const inputPasswords = inputPasswordsByFileId && typeof inputPasswordsByFileId === 'object'
-                ? inputPasswordsByFileId
-                : {};
-            const password = inputPasswords[fileEntry.id] || '';
-            if (fileEntry.needsPassword && !password) {
-                throw new Error('A password is still required for one or more source PDFs before processing can continue.');
-            }
-            return runtime.loadQueuedSource(fileEntry, {
-                password: password
-            });
-        },
-
-        async copyPageToOutput(outDoc, srcDoc, pageIndex, rotation) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.copyPageToOutput(outDoc, srcDoc, pageIndex, rotation);
-        },
-
-        async saveOutputDocument(outDoc, outputSecurity) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.saveOutputDocument(outDoc, outputSecurity || {});
-        },
-
-        async getDocumentPageInfos(outDoc) {
-            const runtime = await ensurePasswordCapableRuntime();
-            return runtime.getDocumentPageInfos(outDoc);
-        },
-
-        validateOutputSecurity(outputSecurity) {
-            const normalized = outputSecurity && typeof outputSecurity === 'object' ? outputSecurity : {};
-            const openPassword = typeof normalized.openPassword === 'string'
-                ? normalized.openPassword.trim()
-                : '';
-            return {
-                openPassword: openPassword
-            };
-        },
-
-        ensureQueueProcessable(queueEntries, inputPasswordsByFileId, outputSecurity) {
-            const lockedEntry = queueEntries.find(function (file) { return file.needsPassword; });
-            if (lockedEntry) {
-                const inputPasswords = inputPasswordsByFileId && typeof inputPasswordsByFileId === 'object'
-                    ? inputPasswordsByFileId
-                    : {};
-                const hasPasswords = queueEntries.every(function (file) {
-                    return !file.needsPassword || !!inputPasswords[file.id];
-                });
-                if (!hasPasswords) {
-                    throw new Error('One or more source PDFs still require a password before the password-capable browser engine can process them.');
-                }
-            }
-            return this.validateOutputSecurity(outputSecurity);
+        ensureQueueProcessable() {
+            return {};
         }
     };
 }
@@ -304,11 +104,8 @@ function createPasswordCapableWasmCandidateEngine() {
 function createPdfEngineRegistry() {
     const engines = new Map();
     const pdfLibEngine = createPdfLibBrowserEngine();
-    const passwordWasmCandidateEngine = createPasswordCapableWasmCandidateEngine();
     engines.set(pdfLibEngine.key, pdfLibEngine);
-    engines.set(passwordWasmCandidateEngine.key, passwordWasmCandidateEngine);
-
-    let activeKey = passwordWasmCandidateEngine.key;
+    let activeKey = pdfLibEngine.key;
 
     function ensureEngineExists(engineKey) {
         if (!engines.has(engineKey)) {
@@ -479,21 +276,7 @@ function buildQueueEntryFromInspection(fileMeta, inspection) {
         name: fileMeta.name,
         pages: inspection.pageCount,
         pageInfos: inspection.pageInfos,
-        buffer: fileMeta.buffer,
-        needsPassword: false,
-        lockReason: null
-    };
-}
-
-function buildLockedQueueEntry(fileMeta, lockReason) {
-    return {
-        id: fileMeta.id,
-        name: fileMeta.name,
-        pages: 0,
-        pageInfos: [],
-        buffer: fileMeta.buffer,
-        needsPassword: true,
-        lockReason: lockReason || 'engine_unsupported'
+        buffer: fileMeta.buffer
     };
 }
 
@@ -502,24 +285,8 @@ function serializeQueueEntry(fileEntry) {
         id: fileEntry.id,
         name: fileEntry.name,
         pages: fileEntry.pages,
-        pageInfos: fileEntry.pageInfos,
-        needsPassword: !!fileEntry.needsPassword,
-        lockReason: fileEntry.lockReason || null
+        pageInfos: fileEntry.pageInfos
     };
-}
-
-function getQueueFileById(fileId) {
-    return workerFileQueue.find(function (file) {
-        return file.id === fileId;
-    }) || null;
-}
-
-function applyInspectionToQueueEntry(fileEntry, inspection) {
-    fileEntry.pages = inspection.pageCount;
-    fileEntry.pageInfos = inspection.pageInfos;
-    fileEntry.needsPassword = false;
-    fileEntry.lockReason = null;
-    return fileEntry;
 }
 
 async function inspectIncomingQueueFile(fileMeta) {
@@ -532,7 +299,7 @@ async function inspectIncomingQueueFile(fileMeta) {
         if (!classification.isEncrypted) {
             throw error;
         }
-        return buildLockedQueueEntry(fileMeta, classification.lockReason);
+        throw new Error('Password-protected source PDFs are not supported in the current public web/LAN build.');
     }
 }
 
@@ -654,15 +421,6 @@ self.onmessage = async function (e) {
                 postSuccess('GET_ENGINE_INFO_SUCCESS', buildEngineInfoPayload(), requestId);
                 break;
 
-            case 'SET_ENGINE': {
-                const nextKey = payload && typeof payload.engineKey === 'string'
-                    ? payload.engineKey
-                    : '';
-                PdfEngineRegistry.setActiveEngine(nextKey);
-                postSuccess('SET_ENGINE_SUCCESS', buildEngineInfoPayload(), requestId);
-                break;
-            }
-
             case 'ADD_FILES': {
                 const processedFiles = [];
                 for (const f of payload.files) {
@@ -672,41 +430,6 @@ self.onmessage = async function (e) {
                 }
 
                 postSuccess('ADD_FILES_SUCCESS', processedFiles, requestId);
-                break;
-            }
-
-            case 'UNLOCK_FILE': {
-                const ActivePdfEngine = getActivePdfEngine();
-                const PDF_ENGINE_INFO = getActivePdfEngineInfo();
-                const fileEntry = getQueueFileById(payload.fileId);
-                if (!fileEntry) {
-                    throw new Error('Source PDF was not found in the queue.');
-                }
-                if (!fileEntry.needsPassword) {
-                    postSuccess('UNLOCK_FILE_SUCCESS', serializeQueueEntry(fileEntry), requestId);
-                    break;
-                }
-                if (!PDF_ENGINE_INFO.supportsSourcePasswords) {
-                    throw new Error('Source password unlock is not supported by the current ' + PDF_ENGINE_INFO.name + ' engine.');
-                }
-
-                const inspection = await ActivePdfEngine.unlockSource(fileEntry.buffer, payload.password || '');
-                applyInspectionToQueueEntry(fileEntry, inspection);
-                const previewBytes = typeof ActivePdfEngine.buildSourcePreviewBytes === 'function'
-                    ? await ActivePdfEngine.buildSourcePreviewBytes(fileEntry.buffer, payload.password || '')
-                    : null;
-                const unlockPayload = {
-                    ...serializeQueueEntry(fileEntry),
-                    previewBytes: previewBytes
-                        ? previewBytes.buffer.slice(previewBytes.byteOffset, previewBytes.byteOffset + previewBytes.byteLength)
-                        : null
-                };
-                postSuccess(
-                    'UNLOCK_FILE_SUCCESS',
-                    unlockPayload,
-                    requestId,
-                    unlockPayload.previewBytes ? [unlockPayload.previewBytes] : []
-                );
                 break;
             }
 
@@ -728,15 +451,11 @@ self.onmessage = async function (e) {
 
             case 'PROCESS': {
                 const ActivePdfEngine = getActivePdfEngine();
-                const { mode, rangeStr, deletePages, excludedPageKeys, inputPasswordsByFileId, outputSecurity, pageOrderMap, rotateMap, fileName } = payload;
+                const { mode, rangeStr, deletePages, excludedPageKeys, pageOrderMap, rotateMap, fileName } = payload;
                 const results = [];
                 const normalizedPageOrderMap = normalizePageOrderMap(pageOrderMap);
                 const normalizedExcludedPageKeys = normalizeExcludedPageKeys(excludedPageKeys);
-                const normalizedOutputSecurity = ActivePdfEngine.ensureQueueProcessable(
-                    workerFileQueue,
-                    inputPasswordsByFileId,
-                    outputSecurity
-                );
+                ActivePdfEngine.ensureQueueProcessable(workerFileQueue);
 
                 if (mode === 'merge') {
                     const outDoc = await ActivePdfEngine.createOutputDocument();
@@ -746,7 +465,7 @@ self.onmessage = async function (e) {
                         if (sourceDocCache.has(fileEntry.id)) {
                             return sourceDocCache.get(fileEntry.id);
                         }
-                        const docPromise = ActivePdfEngine.loadQueuedSource(fileEntry, inputPasswordsByFileId);
+                        const docPromise = ActivePdfEngine.loadQueuedSource(fileEntry);
                         sourceDocCache.set(fileEntry.id, docPromise);
                         return docPromise;
                     }
@@ -770,13 +489,13 @@ self.onmessage = async function (e) {
                         throw new Error('No pages left after exclusions.');
                     }
 
-                    const bytes = await ActivePdfEngine.saveOutputDocument(outDoc, normalizedOutputSecurity);
+                    const bytes = await ActivePdfEngine.saveOutputDocument(outDoc);
                     const pageInfos = await ActivePdfEngine.getDocumentPageInfos(outDoc);
                     results.push(buildResultPayload(pageInfos, bytes, 'Result', fileName));
                 } else if (mode === 'split') {
                     if (workerFileQueue.length === 0) throw new Error('No files in queue');
                     const srcFile = workerFileQueue[0];
-                    const srcDoc = await ActivePdfEngine.loadQueuedSource(srcFile, inputPasswordsByFileId);
+                    const srcDoc = await ActivePdfEngine.loadQueuedSource(srcFile);
                     const atomicEntries = applyDeleteExpressionToAtomicEntries(
                         buildAtomicPageEntries('split', [srcFile], normalizedPageOrderMap),
                         deletePages
@@ -798,7 +517,7 @@ self.onmessage = async function (e) {
                             const rotation = getRotationFor(rotateMap, srcFile.id, entry.pageIndex);
                             await ActivePdfEngine.copyPageToOutput(outDoc, srcDoc, entry.pageIndex, rotation);
                         }
-                        const bytes = await ActivePdfEngine.saveOutputDocument(outDoc, normalizedOutputSecurity);
+                        const bytes = await ActivePdfEngine.saveOutputDocument(outDoc);
                         const pageInfos = await ActivePdfEngine.getDocumentPageInfos(outDoc);
                         results.push(buildResultPayload(
                             pageInfos,

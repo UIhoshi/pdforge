@@ -28,7 +28,6 @@ La base pública actual se centra en:
 - composición flexible de fusión y división
 - edición por página: eliminación individual, rotación y reordenación
 - separación entre vista previa del PDF original y vista previa del resultado editado
-- desbloqueo de PDFs protegidos y contraseña de apertura para el PDF de salida
 
 ## Ventajas clave
 

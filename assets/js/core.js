@@ -21,7 +21,6 @@ const AppState = {
     splitResults: [],
     activeObjectUrls: new Set(),
     sourcePreviewUrls: new Map(),
-    sourcePreviewFiles: new Map(),
     activePreview: {
         kind: 'empty',
         sourceFileId: null,
@@ -43,20 +42,16 @@ const AppState = {
     excludedPageKeys: [],
     deletedPageKeyHistory: [],
     pageRotationMap: {},
-    inputPasswordsByFileId: {},
-    outputSecurity: {
-        openPassword: ''
-    },
     pdfEngineInfo: {
-        key: 'mupdfjs-browser-wasm-candidate',
-        name: 'mupdf.js',
-        mode: 'browser-wasm',
-        transport: 'wasm-classic-inline',
-        intendedRole: 'password-capable-candidate',
-        status: 'mupdfjs-file-compatible-candidate',
-        isExperimental: true,
-        supportsSourcePasswords: true,
-        supportsOutputPasswords: true
+        key: 'pdf-lib-browser',
+        name: 'pdf-lib',
+        mode: 'browser-js',
+        transport: 'js',
+        intendedRole: 'stable-baseline',
+        status: 'active-default',
+        isExperimental: false,
+        supportsSourcePasswords: false,
+        supportsOutputPasswords: false
     },
     availablePdfEngines: [],
 
@@ -183,16 +178,8 @@ function createPdfWorker() {
     }
 
     const pdfLibUrl = new URL('assets/lib/pdf-lib.min.js', window.location.href).href;
-    const passwordEngineAdapterUrl = new URL('assets/lib/password-engine/mupdfjs-adapter.js', window.location.href).href;
-    const passwordEngineClassicRuntimeUrl = new URL('assets/lib/password-engine/mupdf.browser-classic.js', window.location.href).href;
-    const passwordEngineClassicWasmUrl = new URL('assets/lib/password-engine/mupdf-wasm.browser-classic.js', window.location.href).href;
-    const passwordEngineInlineBinaryUrl = new URL('assets/lib/password-engine/mupdf-wasm.binary-inline.js', window.location.href).href;
     const workerSource = PDF_WORKER_SOURCE
-        .replace('__PDF_LIB_URL__', pdfLibUrl)
-        .replace('__PASSWORD_ENGINE_ADAPTER_URL__', passwordEngineAdapterUrl)
-        .replace('__PASSWORD_ENGINE_CLASSIC_RUNTIME_URL__', passwordEngineClassicRuntimeUrl)
-        .replace('__PASSWORD_ENGINE_CLASSIC_WASM_URL__', passwordEngineClassicWasmUrl)
-        .replace('__PASSWORD_ENGINE_INLINE_BINARY_URL__', passwordEngineInlineBinaryUrl);
+        .replace('__PDF_LIB_URL__', pdfLibUrl);
     const workerBlob = new Blob([workerSource], { type: 'application/javascript' });
     const workerUrl = URL.createObjectURL(workerBlob);
     const worker = new Worker(workerUrl);
@@ -240,7 +227,6 @@ function releaseActiveObjectUrls() {
 function releaseSourcePreviewUrls() {
     AppState.sourcePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     AppState.sourcePreviewUrls.clear();
-    AppState.sourcePreviewFiles.clear();
 }
 
 function materializeResultUrls(results = [], trackUrls = true) {
@@ -276,11 +262,7 @@ function clearSplitResults() {
 }
 
 function getSourcePreviewFile(fileEntry) {
-    if (!fileEntry) return null;
-    if (AppState.sourcePreviewFiles.has(fileEntry.id)) {
-        return AppState.sourcePreviewFiles.get(fileEntry.id);
-    }
-    return fileEntry.fileRef || null;
+    return fileEntry ? (fileEntry.fileRef || null) : null;
 }
 
 function getSourcePreviewUrl(fileEntry) {
@@ -344,8 +326,6 @@ async function removeFileFromQueue(idx) {
         URL.revokeObjectURL(previewUrl);
         AppState.sourcePreviewUrls.delete(file.id);
     }
-    AppState.sourcePreviewFiles.delete(file.id);
-    delete AppState.inputPasswordsByFileId[file.id];
     if (AppState.fileQueue.length === 0) {
         clearSplitResults();
     }
@@ -364,48 +344,11 @@ async function reorderFiles(fromIdx, toIdx) {
     }
 }
 
-async function unlockSourceFile(fileId, password) {
-    const result = await sendWorkerRequest('UNLOCK_FILE', {
-        fileId: fileId,
-        password: password || ''
-    });
-
-    if (result && result.error) {
-        throw new Error(result.error);
-    }
-
-    const queueIndex = AppState.fileQueue.findIndex(function (file) {
-        return file.id === fileId;
-    });
-    if (queueIndex >= 0 && result && result.id) {
-        AppState.fileQueue[queueIndex] = {
-            ...AppState.fileQueue[queueIndex],
-            ...result
-        };
-        if (password) {
-            AppState.inputPasswordsByFileId[fileId] = password;
-        }
-        if (result.previewBytes) {
-            const oldUrl = AppState.sourcePreviewUrls.get(fileId);
-            if (oldUrl) {
-                URL.revokeObjectURL(oldUrl);
-            }
-            const previewBlob = new Blob([result.previewBytes], { type: 'application/pdf' });
-            AppState.sourcePreviewFiles.set(fileId, previewBlob);
-            const previewUrl = URL.createObjectURL(previewBlob);
-            AppState.sourcePreviewUrls.set(fileId, previewUrl);
-        }
-    }
-
-    return result;
-}
-
 async function processPDF(isDownload, options = {}) {
     const {
         rangeStr,
         deletePagesStr = '',
         excludedPageKeys = [],
-        outputSecurity = {},
         pageOrderMap = [],
         rotateMap = {},
         promptRename,
@@ -431,8 +374,6 @@ async function processPDF(isDownload, options = {}) {
         rangeStr: effectiveRangeStr,
         deletePages: deletePagesStr,
         excludedPageKeys,
-        inputPasswordsByFileId: AppState.inputPasswordsByFileId,
-        outputSecurity,
         pageOrderMap,
         rotateMap,
         fileName: finalName
@@ -453,12 +394,6 @@ async function processPDF(isDownload, options = {}) {
     };
 }
 
-function hasLockedFilesInQueue() {
-    return AppState.fileQueue.some(function (file) {
-        return !!file.needsPassword;
-    });
-}
-
 async function fetchPdfEngineInfo() {
     const result = await sendWorkerRequest('GET_ENGINE_INFO', {});
     if (result && !result.error && result.name) {
@@ -477,32 +412,6 @@ async function fetchPdfEngineInfo() {
             ? result.availableEngines.slice()
             : [];
     }
-}
-
-async function setActivePdfEngine(engineKey) {
-    const result = await sendWorkerRequest('SET_ENGINE', {
-        engineKey: engineKey
-    });
-    if (result && result.error) {
-        throw new Error(result.error);
-    }
-    if (result && result.name) {
-        AppState.pdfEngineInfo = {
-            key: result.key || result.activeEngineKey || engineKey,
-            name: result.name,
-            mode: result.mode || 'browser-js',
-            transport: result.transport || 'unknown',
-            intendedRole: result.intendedRole || 'unknown',
-            status: result.status || 'unknown',
-            isExperimental: !!result.isExperimental,
-            supportsSourcePasswords: !!result.supportsSourcePasswords,
-            supportsOutputPasswords: !!result.supportsOutputPasswords
-        };
-        AppState.availablePdfEngines = Array.isArray(result.availableEngines)
-            ? result.availableEngines.slice()
-            : [];
-    }
-    return AppState.pdfEngineInfo;
 }
 
 window.addEventListener('beforeunload', () => {
