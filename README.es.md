@@ -68,6 +68,11 @@ La base pública actual se centra en:
 - Português
 - Русский
 
+## Open Source Components
+
+Esta línea pública usa un conjunto pequeño de componentes open source ya consolidados.
+Consulta [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) para ver dependencias, repositorios de origen y licencias.
+
 ## Colaboración
 
 Este proyecto se publica bajo **UIhoshi** y se desarrolla mediante un flujo práctico de colaboración con IA.

@@ -69,6 +69,11 @@ Der aktuelle öffentliche Stand konzentriert sich auf:
 - Português
 - Русский
 
+## Open Source Components
+
+Diese öffentliche Basis nutzt eine kleine Auswahl etablierter Open-Source-Komponenten.
+Siehe [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) für Abhängigkeiten, Upstream-Repositories und Lizenzen.
+
 ## Zusammenarbeit
 
 Dieses Projekt wird unter **UIhoshi** veröffentlicht und in einem praxisnahen KI-Kollaborationsworkflow entwickelt.

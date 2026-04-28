@@ -68,6 +68,11 @@ O foco atual da versão pública é:
 - Português
 - Русский
 
+## Open Source Components
+
+Esta base pública usa um conjunto pequeno de componentes open source já consolidados.
+Veja [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) para dependências, repositórios de origem e licenças.
+
 ## Colaboração
 
 Este projeto é publicado sob **UIhoshi** e desenvolvido por meio de um fluxo prático de colaboração com IA.

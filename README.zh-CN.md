@@ -99,6 +99,11 @@ Linux 提供两种交付方式：
 - `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
 - `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
 
+## 开源组件说明
+
+当前公开基线使用了少量成熟的开源组件。
+依赖名称、上游仓库与许可证见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
 ## 协作说明
 
 本项目由 **UIhoshi** 公开发布，并通过 AI 协作工作流完成开发。

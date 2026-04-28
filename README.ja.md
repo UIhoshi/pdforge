@@ -81,7 +81,6 @@ Linux では 2 つの配布形態があります。
 - インポート直後の元ファイルプレビュー
 - ページ操作後の結果プレビュー
 - 編集モードでの単一ページ削除 / 回転 / 並べ替え
-- 出力 PDF へのオープンパスワード設定
 - Web とデスクトップで共通の操作ページロジック
 - Linux LAN を「同一ネットワーク向け配信モード」として明確化
 
@@ -99,6 +98,11 @@ Linux では 2 つの配布形態があります。
 - `offline-pdf-toolkit-win-installer-v1.0.0.exe`
 - `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
 - `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
+
+## Open Source Components
+
+この公開ベースラインでは、少数の成熟したオープンソース部品を利用しています。
+依存名・上流リポジトリ・ライセンスは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) を参照してください。
 
 ## コラボレーション
 

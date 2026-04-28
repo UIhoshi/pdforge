@@ -105,6 +105,11 @@ This repository is prepared around these publishable outputs:
 - `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
 - `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
 
+## Open Source Components
+
+This public baseline uses a small set of established open-source components.
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for dependency names, upstream repositories, and licenses.
+
 ## Technical Implementation
 
 **Tech stack**

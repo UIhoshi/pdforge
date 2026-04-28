@@ -68,6 +68,11 @@ Offline PDF Toolkit создан для локальной работы с ти�
 - Português
 - Русский
 
+## Open Source Components
+
+Эта публичная базовая версия использует небольшой набор зрелых open-source компонентов.
+Список зависимостей, исходные репозитории и лицензии см. в [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
 ## Сотрудничество
 
 Проект публикуется под именем **UIhoshi** и разрабатывается в практическом AI-collaboration workflow.
