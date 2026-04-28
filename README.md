@@ -4,12 +4,14 @@
 
 **OPTK** — an offline-first PDF merge / split / preview tool for Web, Windows, and Linux.
 
+**English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
+
 </div>
 
 <div align="center">
 
 ![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/privacy-100%25%20offline-0f766e?style=for-the-badge)
+![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=for-the-badge)
 ![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
 
@@ -21,15 +23,19 @@ Offline PDF Toolkit is built for one job: handling common PDF tasks locally with
 
 The current public baseline is centered on:
 
-- offline-first PDF merge and split workflows
+- 100% offline local workflows for Web, Windows, and Linux desktop
+- a separate Linux LAN delivery mode for same-network browser access
+- flexible merge and split flows that can be combined freely for practical PDF cleanup work
 - source preview vs edited-result preview separation
-- page-level edit mode for delete / rotate / reorder operations
+- page-level edit mode for single-page delete / rotate / reorder operations
 - encrypted source unlock and output open-password support
 - one shared operation-page workflow across Web, Windows, Linux LAN, and Linux desktop delivery paths
 
 ## ✨ What does this solve?
 
-- **You want PDF work to stay local**: all core processing stays offline and does not depend on a remote API.
+- **You want PDF work to stay local**: the Web version, Windows desktop targets, and Linux desktop target are designed for fully offline use without a remote API.
+- **You need a LAN-access option on Linux**: the Linux LAN build is intentionally a same-network delivery mode rather than a fully offline single-machine package.
+- **You want more than rigid merge-or-split utilities**: the toolkit is built around flexible composition, so merge, split, delete, rotate, and reorder can work together instead of being isolated one-shot actions.
 - **Quick PDF tasks should not require bloated software**: open the web version directly or use the packaged desktop targets.
 - **Preview and editing should feel consistent**: import shows the source document first; edited preview shows the post-edit result.
 - **Encrypted PDFs still need to fit a local workflow**: source-password unlock and output open-password support are built into the shared workflow.
@@ -65,7 +71,7 @@ Two Linux delivery styles are supported:
 | Topic | Summary |
 |-------|---------|
 | Short name | `OPTK` |
-| Core topics | offline PDF processing, merge/split, local preview, desktop + web delivery |
+| Core topics | offline PDF processing, merge/split, local preview, desktop + LAN delivery |
 | Web baseline | `index.html` + `assets/` |
 | Windows targets | portable/unpacked + installer |
 | Linux targets | LAN web endpoint + local desktop client |
@@ -77,13 +83,21 @@ Two Linux delivery styles are supported:
 ## ✨ Core Features
 
 - Merge multiple PDFs into one result.
-- Split PDFs by range.
+- Split PDFs by range with flexible recombination workflows.
 - Preview the source document immediately after import.
 - Preview the edited result after page operations.
-- Use edit mode for page delete / rotate / reorder flows.
+- Use edit mode for single-page delete / rotate / reorder flows.
 - Unlock encrypted source PDFs in the shared workflow.
 - Apply an open password to generated result PDFs.
 - Keep the same operation-page logic across Web and packaged desktop targets.
+- Keep Linux LAN as a same-network served mode instead of labeling it as a fully offline local-only package.
+
+## Why OPTK stands out
+
+- **Flexible merge + split composition**: not only "merge all" or "split by fixed range", but workflows that let you combine merge, split, and page cleanup in one pass.
+- **Single-page cleanup support**: remove unwanted pages one by one instead of only relying on coarse range deletion.
+- **Page-level rotate and reorder**: correct orientation and final sequence before exporting the result.
+- **Source-first then result-preview workflow**: import shows the original PDF first; preview shows the edited output after your changes.
 
 ## Release Assets
 
