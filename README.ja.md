@@ -1,114 +1,124 @@
-<div align="center">
-
-# Offline PDF Toolkit
-
-**OPTK** — Web、Windows、Linux 向けのオフライン優先 PDF 結合 / 分割 / プレビュー ツール。
-
-**[English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
-
-</div>
+<!--
+MANDATORY LOGIC GATE
+Before making changes here, read AGENTS.md and README.md first.
+-->
 
 <div align="center">
 
-![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=for-the-badge)
-![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
-![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
+# Offline PDF Toolkit (OPTK)
+
+**[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
+
+[![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
 
 </div>
 
-## 製品概要
+**OPTK** は、Web、Windows、Linux 向けのオフライン優先 PDF 結合 / 分割 / プレビュー ツールです。ドキュメント処理は完全にローカルで実行され、リモートサーバーにデータを送信することはありません。
 
-Offline PDF Toolkit は、一般的な PDF 作業をローカルで完結させるためのツールです。単純なワークフローをクラウド依存、重いインストール要件、または不安定なオンライン前提に変えないことを目的にしています。
+> [!NOTE]
+> **プライバシー最優先原則**：OPTK は 100% ブラウザまたはデスクトップのローカル環境で動作します。外部 API 依存やデータ追跡がないため、社内データセキュリティ規約にも適合します。
 
-現在の公開版は次の点を中心に構成されています。
+---
 
-- Web、Windows、Linux デスクトップでは **100% オフライン** のローカルワークフロー
-- Linux では別途 **LAN 配信用モード** を提供
-- 実務向けに、より自由に組み合わせられる結合 / 分割フロー
-- 元 PDF のプレビューと編集後結果プレビューを分離
-- ページ単位の編集モード（単一ページ削除 / 回転 / 並べ替え）
-- Web、Windows、Linux 間で共通の操作ページロジック
+## 🎯 製品定義
 
-## 何を解決するのか
+| 対象シナリオ | OPTK ソリューション |
+| :--- | :--- |
+| **完全なデータプライバシー** | Web Worker、Electron、Node.js 局域網配信を用いたローカルドキュメント処理。 |
+| **柔軟なページ操作** | 直感的なページ編集画面で、削除、回転、ドラッグによる並べ替えに対応。 |
+| **クロスプラットフォーム対応** | 共通のフロントエンドコアで、Web、Windows、Linux（LAN/デスクトップ）に対応。 |
+| **明確な検証フロー** | 導入時の「元ファイルプレビュー」と、操作後の「結果ファイルプレビュー」を分離。 |
 
-- **PDF 作業をローカルに留めたい**：Web 版、Windows デスクトップ版、Linux デスクトップ版はリモート API に依存しない完全オフライン設計です。
-- **Linux で LAN 配信もしたい**：Linux LAN 版は同一ネットワーク内のブラウザ向けサービスモードであり、単体ローカルパッケージとは別です。
-- **固定的な「結合だけ」「分割だけ」では足りない**：本ツールは結合、分割、削除、回転、並べ替えを 1 つの流れとして組み合わせられることを重視しています。
-- **簡単な作業のために重いソフトを入れたくない**：Web 版を直接開くか、配布済みデスクトップ版を使えます。
-- **プレビューと編集の流れを統一したい**：インポート直後は元ファイル、Preview では編集後の結果を確認できます。
+---
 
-## クイックスタート
+## 🚀 クイックスタート
 
-### 方法 1: Web 版
-
-1. `index.html` を開く
-2. 1 つ以上の PDF を追加する
-3. 必要に応じて結合または分割する
-4. 編集モードで削除 / 回転 / 並べ替えを行う
-5. **Preview** で編集結果を確認し、**Download** する
+### 方法 1: Web 版（インストール不要）
+1. ブラウザで `index.html` を開きます。
+2. 1 つ以上の PDF ドキュメントをドラッグします。
+3. ページツールで結合、分割、削除、回転を行います。
+4. **Preview** をクリックして結果を確認し、**Download** します。
 
 ### 方法 2: Windows デスクトップ版
+リリースページからパッケージをダウンロードします：
+* **ポータブル版 (Zip)**：`offline-pdf-toolkit-win-portable-v1.0.0.zip`
+* **インストーラー (Exe)**：`offline-pdf-toolkit-win-installer-v1.0.0.exe`
 
-以下のリリース資産を使用します。
+### 方法 3: Linux 配信
+2 つの配布形態をサポートしています：
+* **LAN Web エンドポイント**：同一ネットワーク内の他端末から `http://<linux-ip>:8787` で利用。
+* **ローカルデスクトップ版**：ローカルのデスクトップクライアントで直接実行。
 
-- **ポータブル / unpacked**：`offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- **インストーラー**：`offline-pdf-toolkit-win-installer-v1.0.0.exe`
+---
 
-### 方法 3: Linux
+## 🧱 構造設計とディレクトリ
 
-Linux では 2 つの配布形態があります。
+### 技術スタック
+* **UI 構成**：HTML5, CSS3, 原生 JavaScript。
+* **PDF 処理**：Web Worker 上で動作する高パフォーマンスな `pdf-lib` ランタイム。
+* **パッケージング**：Electron によるデスクトップアプリ化；Node.js による局域網配信。
 
-- **LAN Web エンドポイント**：LAN パッケージを起動し、同一ネットワーク内の `http://<linux-ip>:8787` を開く
-- **ローカルデスクトップ版**：Linux 本体上でデスクトップクライアントを使う
+### ディレクトリ構成
 
-## 一覧
+| ファイル / フォルダ | 主な用途 |
+| :--- | :--- |
+| `index.html` | Web ページ及びデスクトップ用の統一エントリーポイント |
+| `assets/` | UI スタイル、Web Worker、ランタイムライブラリ群 |
+| `tools/electron/` | Electron 起動スクリプトとデスクトップ構築設定 |
+| `tools/server/` | Node.js 局域網サーバー構成ファイル |
+| `package.json` | 依存関係の定義と多環境パッケージングビルドコマンド |
 
-| 項目 | 内容 |
-|------|------|
-| 略称 | `OPTK` |
-| 中核テーマ | オフライン PDF 処理、結合/分割、ローカルプレビュー、デスクトップ + LAN 配布 |
-| Web 基準 | `index.html` + `assets/` |
-| Windows ターゲット | portable/unpacked + installer |
-| Linux ターゲット | LAN Web エンドポイント + ローカルデスクトップクライアント |
-| UI 言語 | 简体中文, English, 日本語, Español, Français, Deutsch, Português, Русский |
-| 初期ロケール | Web はブラウザ言語、デスクトップはシステム / クライアント locale を優先 |
+---
 
-## コア機能
+## ⚡ コア機能
 
-- 複数 PDF の結合
-- 範囲指定による PDF 分割と柔軟な再構成
-- インポート直後の元ファイルプレビュー
-- ページ操作後の結果プレビュー
-- 編集モードでの単一ページ削除 / 回転 / 並べ替え
-- Web とデスクトップで共通の操作ページロジック
-- Linux LAN を「同一ネットワーク向け配信モード」として明確化
+* **PDF 結合**：複数の PDF を指定の順番で 1 つにまとめます。
+* **PDF 分割**：任意のページ範囲で切り出しや再構成を行います。
+* **ページレベル整理**：ページの削除、回転、順番調整をドラッグで完了。
+* **デュアルプレビュー**：編集前と編集後の表示が分かれており、状態確認がスムーズ。
+* **LAN 配信**：Linux 上で起動すれば、LAN 内のチームメンバーがブラウザから利用可能。
 
-## OPTK の強み
+---
 
-- **柔軟な結合 + 分割の組み合わせ**：単純な「全部結合」や「固定範囲分割」だけでなく、結合・分割・ページ整理を 1 つの実務フローとして扱えます。
-- **単一ページの整理に対応**：不要ページを 1 ページ単位で削除できます。
-- **ページ単位の回転と並べ替え**：向き補正と最終順序の調整を出力前に完結できます。
-- **元ファイル確認 → 結果確認の流れが明確**：インポート直後は元 PDF、Preview では編集結果を見る設計です。
+## 🛠️ ローカル開発とビルド
 
-## リリース資産
+標準コマンドを使用して依存関係を構築し、ビルドします：
 
-- `offline-pdf-toolkit-web-v1.0.0.zip`
-- `offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- `offline-pdf-toolkit-win-installer-v1.0.0.exe`
-- `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
-- `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
+```bash
+# 依存関係のインストール
+npm install
 
-## Open Source Components
+# Windows ポータブル版のビルド
+npm run build:win:portable
 
-この公開ベースラインでは、少数の成熟したオープンソース部品を利用しています。
-依存名・上流リポジトリ・ライセンスは [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) を参照してください。
+# Windows インストーラーのビルド
+npm run build:win:installer
 
-## コラボレーション
+# Linux LAN サーバーの実行
+npm run serve:linux:lan
 
-このプロジェクトは **UIhoshi** 名義で公開され、AI 協調ワークフローを通じて開発されています。
+# Linux デスクトップ版のビルド
+npm run build:linux:dir
+```
 
-- **プロジェクトオーナー / 公開者**：UIhoshi
-- **開発協力に使われた AI エンジニアリング協力者**：Codex、Gemini
+> [!WARNING]
+> **パッケージング注意**：Windows 上での Linux AppImage のビルドは権限エラーになる場合があります。確認用には `build:linux:dir` コマンドで作成されるディレクトリ構成を検証してください。
 
-Git のコミット作者と公開リリースの帰属は **UIhoshi** に統一し、README やプロジェクト説明ではマルチエージェント協力の背景を明示できます。
+---
+
+## 🤝 コラボレーション
+
+本プロジェクトは **UIhoshi** によって公開され、AI との協調フローで開発されています。
+* **プロジェクト所有者**：UIhoshi
+* **AI 協力者**：Codex, Gemini
+* **帰属ルール**：成果物のライセンス・所有権は **UIhoshi** に帰属します。
+
+---
+
+## 🔗 関連リポジトリ
+
+* [`UIhoshi/screenhub-display-management`](https://github.com/UIhoshi/screenhub-display-management)
+* [`UIhoshi/EaaSE-ExcelasaSearchEngine`](https://github.com/UIhoshi/EaaSE-ExcelasaSearchEngine)

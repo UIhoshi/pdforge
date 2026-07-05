@@ -3,19 +3,23 @@ MANDATORY LOGIC GATE
 Before making changes here, read AGENTS.md and README.md first.
 -->
 
-# 🌌 Offline PDF Toolkit (OPTK)
+<div align="center">
+
+# Offline PDF Toolkit (OPTK)
+
+**[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
 
 [![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
 
+</div>
+
 **OPTK** is an offline-first PDF merge, split, and page-level manipulation utility designed for Web, Windows, and Linux. It processes documents entirely locally without transmitting data to remote servers.
 
-**English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
-
 > [!NOTE]
-> **Privacy-First Mandate**: OPTK runs 100% locally in the browser or desktop shell. No external APIs, remote tracking, or cloud services are used, ensuring total compliance with strict data security requirements.
+> **Privacy-First Mandate**: OPTK runs 100% locally in the browser or desktop shell. No external APIs, remote tracking, or cloud services are used, ensuring total compliance with data security requirements.
 
 ---
 
@@ -72,8 +76,8 @@ Two deployment models are supported:
 ## ⚡ Core Features & Capabilities
 
 * **PDF Merging**: Combine multiple source PDFs into a single output document.
-* **PDF Splitting**: Separate pages by specifying custom page ranges.
-* **Page-Level Editing**: Rotate pages, delete unwanted pages, and drag to reorder.
+* **PDF Splitting**: Separate pages by specifying page ranges.
+* **Page-Level Editing**: Rotate pages, delete pages, and drag to reorder.
 * **Dual Preview Engine**: Original preview for source tracking; post-edit preview for final verification.
 * **Same-Network LAN Delivery**: Serve the web utility dynamically on Linux servers for local network teams.
 

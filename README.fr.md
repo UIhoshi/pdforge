@@ -1,81 +1,73 @@
-<div align="center">
-
-# Offline PDF Toolkit
-
-**OPTK** — outil de fusion / découpe / aperçu PDF orienté hors ligne pour Web, Windows et Linux.
-
-**[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | Français | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
-
-</div>
+<!--
+MANDATORY LOGIC GATE
+Before making changes here, read AGENTS.md and README.md first.
+-->
 
 <div align="center">
 
-![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=for-the-badge)
-![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
-![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
+# Offline PDF Toolkit (OPTK)
+
+**[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
+
+[![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
 
 </div>
 
-## Résumé
+**OPTK** est un outil de manipulation de fichiers PDF local-first (fusionner, diviser, éditer) conçu pour le Web, Windows et Linux. Il traite les fichiers entièrement en local.
 
-Offline PDF Toolkit est conçu pour traiter des tâches PDF courantes localement, sans transformer un flux simple en dépendance cloud, en installation lourde ou en service en ligne fragile.
+> [!NOTE]
+> **Confidentialité Totale** : OPTK s'exécute localement dans le navigateur ou l'application de bureau. Aucune API ou service cloud n'est requis.
 
-La base publique actuelle met l’accent sur :
+---
 
-- des flux 100% hors ligne pour le Web, Windows et Linux desktop
-- un mode Linux LAN séparé pour l’accès navigateur sur le même réseau
-- une composition flexible fusion + découpe
-- une édition page par page : suppression unitaire, rotation et réordonnancement
-- une séparation entre l’aperçu source et l’aperçu du résultat édité
+## 🎯 Définition du Produit
 
-## Points forts
+| Scénario Cible | Solution OPTK |
+| :--- | :--- |
+| **Confidentialité des données** | Traitement local via Web Workers, Electron et serveur LAN Node.js. |
+| **Édition de page flexible** | Permet de faire pivoter, supprimer et réorganiser les pages graphiquement. |
+| **Même interface multiplateforme** | Un seul code source pour le Web, Windows et Linux. |
+| **Aperçu séparé** | Distingue le document d'origine du résultat final. |
 
-- **Fusion + découpe flexibles** : pas seulement “fusionner tout” ou “découper par plage”, mais une vraie combinaison de traitements.
-- **Suppression page par page** : nettoyage précis des pages inutiles.
-- **Rotation et réordonnancement par page** : correction de l’orientation et de l’ordre final avant export.
-- **Flux d’aperçu clair** : l’import montre d’abord le PDF source ; Preview montre ensuite le résultat édité.
-- **Linux LAN est présenté comme mode réseau local** : pas comme un faux paquet purement hors ligne.
+---
 
-## Démarrage rapide
+## 🚀 Démarrage Rapide
 
-### Web
+### Option 1 : Version Web
+1. Ouvrez `index.html` dans le navigateur.
+2. Glissez-déposez vos fichiers PDF.
+3. Modifiez (fusionner, supprimer, diviser).
+4. Cliquez sur **Preview** puis sur **Download**.
 
-1. Ouvrez `index.html`
-2. Ajoutez un ou plusieurs PDF
-3. Fusionnez ou découpez selon le besoin
-4. Passez en mode édition pour supprimer, faire pivoter ou réordonner
-5. Cliquez sur **Preview**, puis sur **Download**
+### Option 2 : Windows
+Téléchargez les fichiers de déploiement :
+* **Version Portable** : `offline-pdf-toolkit-win-portable-v1.0.0.zip`
+* **Installeur** : `offline-pdf-toolkit-win-installer-v1.0.0.exe`
 
-### Windows
+### Option 3 : Linux
+* **Serveur LAN** : Accédez depuis d'autres PC à l'adresse `http://<linux-ip>:8787`.
+* **Version Bureau** : Client léger de bureau à exécuter localement.
 
-- `offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- `offline-pdf-toolkit-win-installer-v1.0.0.exe`
+---
 
-### Linux
+## 🛠️ Développement et Build
 
-- **LAN** : ouvrez `http://<linux-ip>:8787` depuis le même réseau
-- **Desktop local** : utilisez le client desktop sur la machine Linux
+```bash
+# Installer dépendances
+npm install
 
-## Langues de l’interface
+# Build portable Windows
+npm run build:win:portable
 
-- 简体中文
-- English
-- 日本語
-- Español
-- Français
-- Deutsch
-- Português
-- Русский
+# Build installeur Windows
+npm run build:win:installer
 
-## Open Source Components
+# Lancer serveur LAN Linux
+npm run serve:linux:lan
 
-Cette base publique utilise un petit ensemble de composants open source éprouvés.
-Voir [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) pour les dépendances, dépôts amont et licences.
-
-## Collaboration
-
-Ce projet est publié sous **UIhoshi** et développé via un flux pratique de collaboration avec l’IA.
-
-- **Propriétaire / éditeur** : UIhoshi
-- **Collaborateurs IA utilisés** : Codex, Gemini
+# Build bureau Linux
+npm run build:linux:dir
+```

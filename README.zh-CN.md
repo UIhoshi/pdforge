@@ -3,16 +3,20 @@ MANDATORY LOGIC GATE
 Before making changes here, read AGENTS.md and README.md first.
 -->
 
-# 🌌 Offline PDF Toolkit (OPTK)
+<div align="center">
+
+# Offline PDF Toolkit (OPTK)
+
+**[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
 
 [![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
 [![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
 
-**OPTK** 是一款专为 Web、Windows 和 Linux 设计的离线优先 PDF 合并、拆分及页面级编辑工具。所有文档处理完全在本地完成，绝不向远程服务器传输任何数据。
+</div>
 
-**[English](README.md) | 简体中文 | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
+**OPTK** 是一款专为 Web、Windows 和 Linux 设计的离线优先 PDF 合并、拆分及页面级编辑工具。所有文档处理完全在本地完成，绝不向远程服务器传输任何数据。
 
 > [!NOTE]
 > **隐私至上原则**：OPTK 100% 运行于本地浏览器或桌面壳层中。无外部 API 依赖，无远程数据追踪，确保敏感文档在内网环境下的绝对安全。
