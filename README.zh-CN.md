@@ -1,114 +1,120 @@
-<div align="center">
+<!--
+MANDATORY LOGIC GATE
+Before making changes here, read AGENTS.md and README.md first.
+-->
 
-# Offline PDF Toolkit
+# 🌌 Offline PDF Toolkit (OPTK)
 
-**OPTK** —— 面向 Web、Windows 与 Linux 的离线优先 PDF 合并 / 拆分 / 预览工具。
+[![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
+
+**OPTK** 是一款专为 Web、Windows 和 Linux 设计的离线优先 PDF 合并、拆分及页面级编辑工具。所有文档处理完全在本地完成，绝不向远程服务器传输任何数据。
 
 **[English](README.md) | 简体中文 | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
 
-</div>
+> [!NOTE]
+> **隐私至上原则**：OPTK 100% 运行于本地浏览器或桌面壳层中。无外部 API 依赖，无远程数据追踪，确保敏感文档在内网环境下的绝对安全。
 
-<div align="center">
+---
 
-![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=for-the-badge)
-![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
-![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
+## 🎯 产品定位
 
-</div>
+| 目标场景 | OPTK 解决方案 |
+| :--- | :--- |
+| **绝对的隐私保护** | 采用 Web Workers、Electron 壳层和本地 Node.js 局域网服务，实现全离线文档编排。 |
+| **灵活的页面操纵** | 提供直观的页面编辑模式，支持单页的删除、旋转以及拖拽重排。 |
+| **多端一致性内核** | 单一前端核心，同时驱动 Web 网页版、Windows 客户端和 Linux 局域网/桌面版。 |
+| **清晰的验证双通道** | 导入后显示“源文件预览”，页操作后提供“结果文件预览”，防止验证混淆。 |
 
-## 产品定位
+---
 
-Offline PDF Toolkit 只做一件事：在本地完成常见 PDF 任务，而不是把简单流程变成云服务、沉重安装依赖或脆弱的在线工作流。
+## 🚀 快速开始
 
-当前公开版本的重点是：
+### 方案 1：Web 网页版（免安装）
+1. 在浏览器中打开 `index.html`。
+2. 拖入一个或多个 PDF 文档。
+3. 利用页面工具进行合并、拆分、删除或旋转。
+4. 点击 **预览** 验证修改后的效果，确认无误后点击 **下载**。
 
-- Web、Windows、Linux 桌面版保持 **100% 离线本地工作流**
-- Linux 额外提供 **LAN 局域网访问版本**
-- 支持更自由的合并 / 拆分组合流程，适合真实 PDF 清理场景
-- 区分“源文件预览”与“编辑结果预览”
-- 支持页级编辑模式：单页删除 / 旋转 / 重排
-- Web、Windows、Linux 共用同一套操作页逻辑
+### 方案 2：Windows 客户端
+在仓库 Release 资产中下载安装包：
+* **免安装绿色版**：`offline-pdf-toolkit-win-portable-v1.0.0.zip`
+* **安装程序**：`offline-pdf-toolkit-win-installer-v1.0.0.exe`
 
-## 它解决什么问题？
+### 方案 3：Linux 部署
+支持两种交付方式：
+* **LAN 局域网服务器**：运行局域网服务端，在同网络其他设备上访问 `http://<linux-ip>:8787`。
+* **本地桌面版**：安装本地桌面打包程序，单机直接运行。
 
-- **希望 PDF 工作留在本地**：Web 版、Windows 桌面版、Linux 桌面版都按完全离线设计，不依赖远程 API。
-- **Linux 需要局域网访问方式**：Linux LAN 版是给同一网络内浏览器访问的服务模式，不是单机离线包。
-- **不满足于死板的“只能合并”或“只能拆分”**：工具强调自由组合，合并、拆分、删除、旋转、重排可以串成一次连续流程。
-- **不想为了简单任务装臃肿软件**：可以直接打开 Web 版本，也可以使用桌面打包版本。
-- **希望预览和编辑逻辑一致**：导入先看源文件，点击预览再看编辑后的结果。
+---
 
-## 快速开始
+## 🧱 架构设计与仓库结构
 
-### 方案 1：Web 版
+### 技术栈
+* **界面引擎**：轻量化 HTML5, CSS3, 原生 JavaScript。
+* **PDF 处理**：运行在 Web Worker 线程中的高能 `pdf-lib` 运行时。
+* **壳层封装**：使用 Electron 进行桌面端打包；使用极简 Node.js 驱动 Linux 局域网共享。
 
-1. 打开 `index.html`
-2. 添加一个或多个 PDF
-3. 按需合并或拆分
-4. 进入编辑模式进行删除 / 旋转 / 重排
-5. 点击 **预览** 查看编辑结果，再点击 **下载**
+### 仓库目录结构
 
-### 方案 2：Windows 桌面版
+| 目录与文件 | 核心用途 |
+| :--- | :--- |
+| `index.html` | 网页版及桌面壳层的统一前端主入口 |
+| `assets/` | 页面样式、Web Workers 以及运行时依赖库 |
+| `tools/electron/` | Electron 启动脚本与桌面端构建配置 |
+| `tools/server/` | Node.js 局域网服务端引导代码 |
+| `package.json` | 依赖定义与多端打包编译脚本 |
 
-可使用以下发布资产：
+---
 
-- **散包 / unpacked**：`offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- **安装包**：`offline-pdf-toolkit-win-installer-v1.0.0.exe`
+## ⚡ 核心功能与特性
 
-### 方案 3：Linux
+* **PDF 合并**：将多个 PDF 按照指定顺序合并为一个新文件。
+* **PDF 拆分**：支持指定灵活的页面范围提取和重组。
+* **页级细粒度清理**：支持单页的旋转、删除以及鼠标拖拽重组播放顺序。
+* **双预览引擎**：源文件展示与生成结果展示分离，确保修改状态一目了然。
+* **Linux 局域网共享**：在 Linux 服务器一键部署，为局域网内团队成员提供免安装服务。
 
-Linux 提供两种交付方式：
+---
 
-- **LAN 局域网版**：运行 LAN 包后，在同一网络内访问 `http://<linux-ip>:8787`
-- **本地桌面版**：在 Linux 本机直接使用桌面客户端
+## 🛠️ 本地开发与打包编译
 
-## 一览
+使用标准脚本安装依赖并编译多端包：
 
-| 主题 | 说明 |
-|------|------|
-| 简写 | `OPTK` |
-| 核心方向 | 离线 PDF 处理、合并/拆分、本地预览、桌面 + 局域网交付 |
-| Web 基线 | `index.html` + `assets/` |
-| Windows 目标 | 散包/unpacked + 安装包 |
-| Linux 目标 | LAN Web 端点 + 本地桌面客户端 |
-| 界面语言 | 简体中文、English、日本語、Español、Français、Deutsch、Português、Русский |
-| 初始语言策略 | Web 优先浏览器语言；桌面端优先系统 / 客户端 locale |
+```bash
+# 安装依赖
+npm install
 
-## 核心功能
+# 打包 Windows 免安装绿色版
+npm run build:win:portable
 
-- 多 PDF 合并
-- 按范围拆分 PDF，并支持更灵活的组合使用
-- 导入后立即查看源文件预览
-- 页操作后查看编辑结果预览
-- 编辑模式支持单页删除 / 旋转 / 重排
-- Web 与桌面端共用同一套操作页逻辑
-- Linux LAN 明确作为局域网服务模式，而不是“100% 离线单机包”
+# 打包 Windows 安装包
+npm run build:win:installer
 
-## 为什么 OPTK 更有优势
+# 启动 Linux 局域网服务端
+npm run serve:linux:lan
 
-- **更自由的合并 + 拆分组合**：不是只有“全部合并”或“固定区间拆分”，而是能把合并、拆分和页清理串成一个实际工作流。
-- **支持单页清理**：可以逐页删除不需要的页面，而不是只能做粗粒度的范围删除。
-- **页级旋转与重排**：导出前可以先修正方向，再确认最终顺序。
-- **先看源文件，再看结果**：导入看原件，预览看编辑结果，逻辑清楚，不混淆。
+# 打包 Linux 桌面散包
+npm run build:linux:dir
+```
 
-## 发布资产
+> [!WARNING]
+> **打包环境提示**：在 Windows 宿主机上直接打包 Linux AppImage 可能会因文件系统权限受限而报错。建议使用 `build:linux:dir` 编译为散包目录进行本地验证。
 
-- `offline-pdf-toolkit-web-v1.0.0.zip`
-- `offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- `offline-pdf-toolkit-win-installer-v1.0.0.exe`
-- `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
-- `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
+---
 
-## 开源组件说明
+## 🤝 协作开发与归属
 
-当前公开基线使用了少量成熟的开源组件。
-依赖名称、上游仓库与许可证见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+本项目由 **UIhoshi** 公开发布，通过 AI 协作工作流进行开发迭代。
+* **项目所有人**：UIhoshi
+* **协作 AI 伙伴**：Codex, Gemini
+* **代码归属规范**：所有代码 commit 记录与发布资产所有权归属 **UIhoshi** 所有；本说明中记录协作背景以便于智能体生命周期跟踪。
 
-## 协作说明
+---
 
-本项目由 **UIhoshi** 公开发布，并通过 AI 协作工作流完成开发。
+## 🔗 相关项目
 
-- **项目所有者 / 发布者**：UIhoshi
-- **协作使用的 AI 工程伙伴**：Codex、Gemini
-
-Git 提交作者与公开发布归属统一使用 **UIhoshi**；README 与项目说明中可以保留多智能体协作背景。
+* [`UIhoshi/screenhub-display-management`](https://github.com/UIhoshi/screenhub-display-management)
+* [`UIhoshi/EaaSE-ExcelasaSearchEngine`](https://github.com/UIhoshi/EaaSE-ExcelasaSearchEngine)

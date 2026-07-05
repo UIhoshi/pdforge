@@ -1,187 +1,120 @@
-<div align="center">
+<!--
+MANDATORY LOGIC GATE
+Before making changes here, read AGENTS.md and README.md first.
+-->
 
-# Offline PDF Toolkit
+# 🌌 Offline PDF Toolkit (OPTK)
 
-**OPTK** — an offline-first PDF merge / split / preview tool for Web, Windows, and Linux.
+[![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=flat-square)](https://github.com/UIhoshi/pdforge)
+[![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=flat-square)](https://github.com/UIhoshi/pdforge)
+
+**OPTK** is an offline-first PDF merge, split, and page-level manipulation utility designed for Web, Windows, and Linux. It processes documents entirely locally without transmitting data to remote servers.
 
 **English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [Português](README.pt.md) | [Русский](README.ru.md)**
 
-</div>
+> [!NOTE]
+> **Privacy-First Mandate**: OPTK runs 100% locally in the browser or desktop shell. No external APIs, remote tracking, or cloud services are used, ensuring total compliance with strict data security requirements.
 
-<div align="center">
+---
 
-![Runtime](https://img.shields.io/badge/runtime-web%20%7C%20electron%20%7C%20lan-2563eb?style=for-the-badge)
-![Privacy](https://img.shields.io/badge/privacy-offline%20%7C%20lan-0f766e?style=for-the-badge)
-![PDF](https://img.shields.io/badge/pdf-merge%20%7C%20split%20%7C%20preview-b91c1c?style=for-the-badge)
-![Languages](https://img.shields.io/badge/ui-8%20languages-7c3aed?style=for-the-badge)
+## 🎯 Product Definition
 
-</div>
+| Target Scenario | OPTK Solution |
+| :--- | :--- |
+| **Complete Data Privacy** | Fully local document processing using Web Workers, Electron shells, and Node.js LAN serving. |
+| **Flexible Page Manipulation** | Page-level edit mode enabling deletions, rotation, and custom reordering on a visual interface. |
+| **Unified Cross-Platform Core** | Single codebase runs identically across Web, Windows standalone, and Linux LAN/desktop paths. |
+| **Separated Verification Flow** | Keeps source preview distinct from the final edited result preview to prevent verification confusion. |
 
-## Product Proof
+---
 
-Offline PDF Toolkit is built for one job: handling common PDF tasks locally without turning a simple workflow into a cloud service, a heavy installer requirement, or a fragile online dependency.
+## 🚀 Quick Start
 
-The current public baseline is centered on:
+### Option 1: Web version (Zero Install)
+1. Open `index.html` in your browser.
+2. Drag and drop one or more PDFs.
+3. Use page-level tools to merge, split, delete, or rotate pages.
+4. Click **Preview** to inspect the compiled result, then click **Download**.
 
-- 100% offline local workflows for Web, Windows, and Linux desktop
-- a separate Linux LAN delivery mode for same-network browser access
-- flexible merge and split flows that can be combined freely for practical PDF cleanup work
-- source preview vs edited-result preview separation
-- page-level edit mode for single-page delete / rotate / reorder operations
-- one shared operation-page workflow across Web, Windows, Linux LAN, and Linux desktop delivery paths
+### Option 2: Windows Desktop
+Obtain release packages from the repository:
+* **Portable / Unpacked**: `offline-pdf-toolkit-win-portable-v1.0.0.zip`
+* **Installer**: `offline-pdf-toolkit-win-installer-v1.0.0.exe`
 
-## ✨ What does this solve?
+### Option 3: Linux Deployment
+Two deployment models are supported:
+* **LAN Web Endpoint**: Launch the LAN package to serve the tool at `http://<linux-ip>:8787` for network clients.
+* **Local Desktop Client**: Install the local desktop package for single-machine use.
 
-- **You want PDF work to stay local**: the Web version, Windows desktop targets, and Linux desktop target are designed for fully offline use without a remote API.
-- **You need a LAN-access option on Linux**: the Linux LAN build is intentionally a same-network delivery mode rather than a fully offline single-machine package.
-- **You want more than rigid merge-or-split utilities**: the toolkit is built around flexible composition, so merge, split, delete, rotate, and reorder can work together instead of being isolated one-shot actions.
-- **Quick PDF tasks should not require bloated software**: open the web version directly or use the packaged desktop targets.
-- **Preview and editing should feel consistent**: import shows the source document first; edited preview shows the post-edit result.
+---
 
-## Quick Start
+## 🧱 Architecture & Repository Layout
 
-### Option 1: Web version
+### Tech Stack
+* **UI Engine**: Lightweight HTML5, CSS3, and Vanilla JavaScript.
+* **PDF Engine**: `pdf-lib` compiled to run in high-performance Web Workers.
+* **Packaging**: Electron wrapper for desktop apps; lightweight Node.js server for LAN deployment.
 
-1. Open `index.html`.
-2. Add one or more PDFs.
-3. Merge or split as needed.
-4. Enter edit mode for page-level delete / rotate / reorder operations.
-5. Click **Preview** to view the edited result, then **Download**.
+### Repository Layout
 
-### Option 2: Windows desktop
+| Directory / File | Core Purpose |
+| :--- | :--- |
+| `index.html` | Entrypoint for Web and desktop wrappers |
+| `assets/` | Styles, workers, and runtime libraries |
+| `tools/electron/` | Electron bootstrap scripts and build configurations |
+| `tools/server/` | Node.js LAN server scripts |
+| `package.json` | Dependency definitions and packaging scripts |
 
-Use one of these release assets:
+---
 
-- **Portable / unpacked**: `offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- **Installer**: `offline-pdf-toolkit-win-installer-v1.0.0.exe`
+## ⚡ Core Features & Capabilities
 
-### Option 3: Linux
+* **PDF Merging**: Combine multiple source PDFs into a single output document.
+* **PDF Splitting**: Separate pages by specifying custom page ranges.
+* **Page-Level Editing**: Rotate pages, delete unwanted pages, and drag to reorder.
+* **Dual Preview Engine**: Original preview for source tracking; post-edit preview for final verification.
+* **Same-Network LAN Delivery**: Serve the web utility dynamically on Linux servers for local network teams.
 
-Two Linux delivery styles are supported:
+---
 
-- **LAN web endpoint**: run the LAN package and open `http://<linux-ip>:8787` from machines inside the same network
-- **Local desktop client**: use the Linux desktop package on the local machine
+## 🛠️ Development & Compilation
 
-## At a Glance
-
-<div align="center">
-
-| Topic | Summary |
-|-------|---------|
-| Short name | `OPTK` |
-| Core topics | offline PDF processing, merge/split, local preview, desktop + LAN delivery |
-| Web baseline | `index.html` + `assets/` |
-| Windows targets | portable/unpacked + installer |
-| Linux targets | LAN web endpoint + local desktop client |
-| UI languages | 简体中文, English, 日本語, Español, Français, Deutsch, Português, Русский |
-| Initial locale | Web uses browser locale; desktop uses host/system locale first |
-
-</div>
-
-## ✨ Core Features
-
-- Merge multiple PDFs into one result.
-- Split PDFs by range with flexible recombination workflows.
-- Preview the source document immediately after import.
-- Preview the edited result after page operations.
-- Use edit mode for single-page delete / rotate / reorder flows.
-- Keep the same operation-page logic across Web and packaged desktop targets.
-- Keep Linux LAN as a same-network served mode instead of labeling it as a fully offline local-only package.
-
-## Why OPTK stands out
-
-- **Flexible merge + split composition**: not only "merge all" or "split by fixed range", but workflows that let you combine merge, split, and page cleanup in one pass.
-- **Single-page cleanup support**: remove unwanted pages one by one instead of only relying on coarse range deletion.
-- **Page-level rotate and reorder**: correct orientation and final sequence before exporting the result.
-- **Source-first then result-preview workflow**: import shows the original PDF first; preview shows the edited output after your changes.
-
-## Release Assets
-
-This repository is prepared around these publishable outputs:
-
-- `offline-pdf-toolkit-web-v1.0.0.zip`
-- `offline-pdf-toolkit-win-portable-v1.0.0.zip`
-- `offline-pdf-toolkit-win-installer-v1.0.0.exe`
-- `offline-pdf-toolkit-linux-lan-v1.0.0.zip`
-- `offline-pdf-toolkit-linux-desktop-v1.0.0.zip`
-
-## Open Source Components
-
-This public baseline uses a small set of established open-source components.
-See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for dependency names, upstream repositories, and licenses.
-
-## Technical Implementation
-
-**Tech stack**
-
-- lightweight HTML/CSS/JavaScript UI
-- Web Worker-based PDF processing
-- pdf-lib-based lightweight processing runtime
-- Electron packaging for desktop delivery
-- minimal Node.js LAN server for Linux web delivery
-
-**Architecture highlights**
-
-- source preview and result preview are separate on purpose
-- edit mode is a shared frontend workflow, not a platform-specific branch
-- Web remains the fastest validation target
-- desktop shells adapt packaging/runtime behavior without forking the editing model
-
-## Collaboration
-
-This project is published under **UIhoshi** and developed through a practical AI-collaboration workflow.
-
-- **Project owner / publisher**: UIhoshi
-- **AI engineering collaborators used in the workflow**: Codex, Gemini
-
-Git commit authorship and public release ownership should be attributed to **UIhoshi**, while the repository README and project notes may explicitly describe the multi-agent collaboration process behind the work.
-
-**Repository layout**
-
-| Path | Purpose |
-|------|---------|
-| `index.html` | Web entry |
-| `assets/` | UI, workers, runtime presets, preview/runtime assets |
-| `tools/electron/` | desktop shell bootstrap and build helpers |
-| `tools/server/` | Linux LAN web bootstrap |
-| `package.json` | desktop/LAN packaging scripts |
-
-## Topic Focus
-
-Suggested GitHub topic set for this project:
-
-- `pdf`
-- `pdf-toolkit`
-- `offline-first`
-- `local-first`
-- `merge-split`
-- `web-worker`
-- `electron`
-- `windows`
-- `linux`
-
-## Related Public Repositories
-
-This README structure and release-facing presentation are aligned with the style direction used in:
-
-- [`UIhoshi/screenhub-display-management`](https://github.com/UIhoshi/screenhub-display-management)
-- [`UIhoshi/EaaSE-ExcelasaSearchEngine`](https://github.com/UIhoshi/EaaSE-ExcelasaSearchEngine)
-
-## Development
+Install dependencies and compile bundles using standard scripts:
 
 ```bash
+# Install dependencies
 npm install
+
+# Build Windows portable zip
 npm run build:win:portable
+
+# Build Windows setup installer
 npm run build:win:installer
+
+# Run Linux LAN server
 npm run serve:linux:lan
+
+# Build Linux desktop bundle
 npm run build:linux:dir
 ```
 
-> Note:
-> On Windows hosts, Linux AppImage packaging may be blocked by host privilege limits. In that case, `build:linux:dir` is the immediate fallback for validating the Linux desktop bundle.
+> [!WARNING]
+> **Packaging Note**: Compiling Linux AppImage formats on Windows hosts may fail due to file permissions. Use `build:linux:dir` to package unpacked directories for verification instead.
 
-## Known Limitations
+---
 
-- The Linux desktop AppImage may require a native Linux build environment for final packaging.
-- The project intentionally avoids bloated online integrations in favor of a local workflow.
-- Release assets are the publication surface for packaged outputs; intermediate build byproducts are not part of the intended repository sync set.
+## 🤝 Collaboration & Attribution
+
+This project is published under **UIhoshi** and built via collaborative AI workflows.
+* **Project Owner**: UIhoshi
+* **AI Contributors**: Codex, Gemini
+* **Attribution Rule**: Code commits and releases are owned by **UIhoshi**; agent collaboration models are registered here for workflow tracking.
+
+---
+
+## 🔗 Related Repositories
+
+* [`UIhoshi/screenhub-display-management`](https://github.com/UIhoshi/screenhub-display-management)
+* [`UIhoshi/EaaSE-ExcelasaSearchEngine`](https://github.com/UIhoshi/EaaSE-ExcelasaSearchEngine)
