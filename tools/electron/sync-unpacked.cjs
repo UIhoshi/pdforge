@@ -23,11 +23,6 @@ const INCLUDED = [
     'TESTING.md'
 ];
 
-const REMOVE_ONLY = [
-    'WEB_PASSWORD_ENGINE_CANDIDATE_DECISION.md',
-    'WEB_PASSWORD_ENGINE_MIGRATION_PLAN.md'
-];
-
 function ensureDir(dirPath) {
     fs.mkdirSync(dirPath, { recursive: true });
 }
@@ -61,10 +56,6 @@ function main() {
         if (!fs.existsSync(sourcePath)) continue;
         removePath(targetPath);
         copyRecursive(sourcePath, targetPath);
-    }
-
-    for (const entry of REMOVE_ONLY) {
-        removePath(path.join(TARGET, entry));
     }
 
     console.log(`[offline-pdf-toolkit] synced current workspace into ${TARGET}`);

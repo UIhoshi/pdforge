@@ -3,7 +3,6 @@ dist-electron/
 release-staging/
 tmp-preview.pdf
 tmp-preview-decrypt.pdf
-agentlogic.md
 AGENTS.md
 L1_STATUS_BLUEPRINT.md
 L2_ARCH_DESIGN.md
@@ -12,7 +11,4 @@ PACKAGING_NOTES.md
 PACKAGING_TARGET_MATRIX.md
 RUNTIME_PROFILE.md
 TESTING.md
-WEB_PASSWORD_ENGINE_CANDIDATE_DECISION.md
-WEB_PASSWORD_ENGINE_MIGRATION_PLAN.md
 tasks/
-assets/lib/password-engine/README.md

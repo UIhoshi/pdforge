@@ -12,8 +12,7 @@ This repository includes or depends on the following third-party open-source com
 - Usage in this project:
   - browser PDF preview
   - thumbnail rendering support
-- Repository paths:
-  - `assets/lib/pdfjs/`
+- Repository path:
   - `assets/lib/pdfjs-legacy/`
 
 ### pdf-lib
@@ -24,15 +23,6 @@ This repository includes or depends on the following third-party open-source com
   - lightweight PDF merge / split / page-copy processing
 - Repository path:
   - `assets/lib/pdf-lib.min.js`
-
-### fontkit
-- Project: fontkit
-- Upstream: https://github.com/foliojs/fontkit
-- License: MIT
-- Usage in this project:
-  - vendored font helper used by the PDF processing stack
-- Repository path:
-  - `assets/lib/fontkit.umd.min.js`
 
 ## Build / Packaging dependencies
 
