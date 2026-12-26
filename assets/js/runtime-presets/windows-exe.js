@@ -1,5 +1,2 @@
-/**
- * MANDATORY LOGIC GATE
- * Runtime preset file. Read AGENTS.md and README.md before changing.
- */
+// Runtime preset: Windows Electron desktop
 window.__PDF_RUNTIME__ = Object.assign({}, window.__PDF_RUNTIME__, { target: 'desktop', shell: 'electron', platform: 'windows', hasNativeViewer: true, supportsInlinePreview: true, supportsNewTabPreview: true, preferredPreviewStrategy: 'iframe', isElectron: true, debugName: 'preset:windows-exe' });

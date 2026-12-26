@@ -1,13 +1,13 @@
 /**
  * MANDATORY LOGIC GATE
- * 
- * Before making changes here, read `AGENTS.md` and `README.md` first.
- * Then follow the repository-declared logic entry chain (L1/L2/L3).
  *
- * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or 
- * complex features without explicit L1-level architectural approval.
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  *
- * Do not start implementation before the startup loop is complete.
+ * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or
+ * complex features without explicit architectural approval.
  */
 
 /**
@@ -60,8 +60,10 @@ const AppState = {
     }
 };
 
-
 function normalizeRuntimeProfile(rawProfile = {}) {
+    if (typeof window !== 'undefined' && typeof window.normalizePdfRuntimeProfile === 'function') {
+        return window.normalizePdfRuntimeProfile(rawProfile);
+    }
     const profile = rawProfile && typeof rawProfile === 'object' ? rawProfile : {};
     return {
         target: profile.target || 'web',
@@ -123,7 +125,7 @@ function choosePreviewStrategy(runtime) {
 
     const profile = runtime.runtimeProfile || normalizeRuntimeProfile();
 
-    if (profile.forceDownloadOnly || !profile.supportsInlinePreview && !profile.supportsNewTabPreview) {
+    if (profile.forceDownloadOnly || (!profile.supportsInlinePreview && !profile.supportsNewTabPreview)) {
         return 'download_only';
     }
 
@@ -211,6 +213,14 @@ pdfWorker.onmessage = (e) => {
     }
 };
 
+pdfWorker.onerror = (event) => {
+    const errorMessage = (event && event.message) || 'PDF worker encountered an unexpected error.';
+    pendingWorkerRequests.forEach(({ resolve }) => {
+        resolve({ error: errorMessage });
+    });
+    pendingWorkerRequests.clear();
+};
+
 function sendWorkerRequest(type, payload, transferables = []) {
     return new Promise((resolve) => {
         const requestId = `req_${Date.now()}_${++workerRequestSeq}`;
@@ -280,7 +290,8 @@ async function addFilesToQueue(files, onProgress, onError) {
     const filesToProcess = [];
 
     for (const file of files) {
-        if (file.type !== 'application/pdf') continue;
+        const isPdf = file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''));
+        if (!isPdf) continue;
         const buffer = await file.arrayBuffer();
         filesToProcess.push({
             id: `${Date.now()}_${Math.random().toString(16).slice(2)}`,

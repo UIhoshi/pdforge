@@ -1,13 +1,13 @@
 <!--
 MANDATORY LOGIC GATE
 
-Before making changes here, read `AGENTS.md` and `README.md` first.
-Then follow the repository-declared logic entry chain (L1/L2/L3).
+Read `AGENTS.md` and `README.md` before making changes here.
+Before every new coding round, determine whether this task extends the previous round.
+If not, explicitly ask whether to forget/compress context first.
+This is a blocking gate; do not begin implementation before it is complete.
 
-This is a LIGHTWEIGHT tool. Do not introduce external dependencies or 
-complex features without explicit L1-level architectural approval.
-
-Do not start implementation before the startup loop is complete.
+This is a LIGHTWEIGHT tool. Do not introduce external dependencies or
+complex features without explicit architectural approval.
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -116,7 +116,10 @@ Do not start implementation before the startup loop is complete.
     <script src="assets/js/i18n.js"></script>
     <script src="assets/js/workers/pdf.worker.js"></script>
     <script src="assets/js/runtime-profile.js"></script>
+    <script src="assets/js/page-expressions.js"></script>
     <script src="assets/js/core.js"></script>
+    <script src="assets/js/preview-controller.js"></script>
+    <script src="assets/js/thumbnail-grid.js"></script>
     <script src="assets/js/ui.js"></script>
 </body>
 </html>

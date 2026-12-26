@@ -5,6 +5,7 @@
   "description": "Offline PDF Toolkit (OPTK): offline-first PDF merge/split/preview tool for Web, Windows, and Linux.",
   "main": "tools/electron/main.cjs",
   "scripts": {
+    "test": "node --test tests/*.test.cjs",
     "start:electron:win": "node tools/electron/launch-electron.cjs windows-exe",
     "start:electron:linux": "node tools/electron/launch-electron.cjs linux-client",
     "build:win:portable": "node tools/electron/build-electron.cjs windows-exe portable",

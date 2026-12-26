@@ -1,11 +1,16 @@
 /**
  * MANDATORY LOGIC GATE
- * Read AGENTS.md and README.md before changing electron bootstrap files.
+ *
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  */
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { getRuntimePreset } = require('./runtime-presets.cjs');
 
 let mainWindow = null;
 let pendingOpenFiles = [];
@@ -20,6 +25,20 @@ function collectPdfPaths(argv = []) {
     return argv.filter(isPdfPath);
 }
 
+function readPdfFilePayload(filePath) {
+    if (!isPdfPath(filePath)) return null;
+    const bytes = fs.readFileSync(filePath);
+    return {
+        path: filePath,
+        name: path.basename(filePath),
+        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+    };
+}
+
+function readPdfFilePayloads(paths = []) {
+    return paths.map(readPdfFilePayload).filter(Boolean);
+}
+
 function createMainWindow() {
     const win = new BrowserWindow({
         width: 1440,
@@ -31,19 +50,14 @@ function createMainWindow() {
         title: 'Offline PDF Toolkit',
         webPreferences: {
             preload: path.join(__dirname, 'preload.cjs'),
-            contextIsolation: false,
-            sandbox: false,
+            contextIsolation: true,
+            sandbox: true,
             nodeIntegration: false,
             nativeWindowOpen: true
         }
     });
 
     win.loadFile(path.join(__dirname, '..', '..', 'index.html'));
-    win.webContents.on('did-finish-load', () => {
-        if (pendingOpenFiles.length > 0) {
-            win.webContents.send('desktop-open-files', pendingOpenFiles.slice());
-        }
-    });
     return win;
 }
 
@@ -86,9 +100,13 @@ if (!singleInstance) {
     app.on('second-instance', (_event, argv) => {
         const files = collectPdfPaths(argv.slice(1));
         if (files.length > 0) {
-            pendingOpenFiles = files.slice();
             if (mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('desktop-open-files', files);
+                const payloads = readPdfFilePayloads(files);
+                if (payloads.length > 0) {
+                    mainWindow.webContents.send('desktop-open-files', payloads);
+                }
+            } else {
+                pendingOpenFiles = files.slice();
             }
         }
         if (mainWindow) {
@@ -97,7 +115,15 @@ if (!singleInstance) {
         }
     });
 
-    ipcMain.handle('desktop:get-launch-files', async () => pendingOpenFiles.slice());
+    ipcMain.on('desktop:get-runtime-preset', (event) => {
+        const presetKey = process.env.PDF_RUNTIME_PRESET || 'windows-exe';
+        event.returnValue = getRuntimePreset(presetKey);
+    });
+
+    ipcMain.handle('desktop:get-launch-files', async () => {
+        const files = pendingOpenFiles.splice(0, pendingOpenFiles.length);
+        return readPdfFilePayloads(files);
+    });
     ipcMain.handle('desktop:get-locale', async () => app.getLocale());
     ipcMain.handle('desktop:set-default-pdf', async () => openDefaultAppsFlow());
 

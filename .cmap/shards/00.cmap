@@ -1,0 +1,139 @@
+@cmap/1 id=b36 span=dec(line+len) f=E:exp,W:write,N:net,A:auth,T:test,H:hot,X:big,U:untested op=>calls,~>contract,!>overlay,!inv
+@shard 00=root
+@F 00=AGENTS.md
+@F 01=PACKAGING_NOTES.md
+@F 02=PACKAGING_TARGET_MATRIX.md
+@F 03=README.de.md
+@F 04=README.es.md
+@F 05=README.fr.md
+@F 06=README.ja.md
+@F 07=README.md
+@F 08=README.pt.md
+@F 09=README.ru.md
+@F 0a=README.zh-CN.md
+@F 0b=RUNTIME_PROFILE.md
+@F 0c=TESTING.md
+@F 0d=THIRD_PARTY_NOTICES.md
+@F 0e=assets/js/core.js
+@F 0f=assets/js/i18n.js
+@F 0g=assets/js/page-expressions.js
+@F 0h=assets/js/pdf-thumbnail-runtime.js
+@F 0i=assets/js/preview-controller.js
+@F 0j=assets/js/runtime-presets/linux-client.js
+@F 0k=assets/js/runtime-presets/linux-lan.js
+@F 0l=assets/js/runtime-presets/linux-server.js
+@F 0m=assets/js/runtime-presets/web.js
+@F 0n=assets/js/runtime-presets/windows-exe.js
+@F 0o=assets/js/runtime-profile.js
+@F 0p=assets/js/thumbnail-grid.js
+@F 0q=assets/js/ui.js
+@F 0r=assets/js/workers/pdf.worker.js
+@F 0s=package.json
+@F 0t=tests/page-expressions.test.cjs
+@F 0u=tests/runtime-and-server.test.cjs
+@F 0v=tests/ui-and-electron.test.cjs
+@F 0w=tests/worker-logic.test.cjs
+@F 0x=tools/electron/build-electron.cjs
+@F 0y=tools/electron/launch-electron.cjs
+@F 0z=tools/electron/main.cjs
+@F 10=tools/electron/preload.cjs
+@F 11=tools/electron/runtime-presets.cjs
+@F 12=tools/electron/sync-unpacked.cjs
+@F 13=tools/server/lan-server.cjs
+@B 00:00=00:1+29|AGENTS.md (AgentLogic V7.1.6 — Project Entry Shell)+2|W
+@B 00:01=00:30+10|Positioning & Non-Negotiable Invariants|WNA
+@B 00:02=01:1+38|Packaging Notes+7|WN
+@B 00:03=02:1+57|Packaging Target Matrix+6|WN
+@B 00:04=03:1+73|Offline PDF Toolkit (OPTK)+7|N~>00:09,00:0e,00:07,00:05,00:06,00:0b,00:0c
+@B 00:05=04:1+76|Offline PDF Toolkit (OPTK)+7|NH~>00:09,00:0e,00:07,00:06,00:04,00:0b,00:0c
+@B 00:06=05:1+74|Offline PDF Toolkit (OPTK)+7|NH~>00:09,00:0e,00:07,00:05,00:04,00:0b,00:0c
+@B 00:07=06:1+49|Offline PDF Toolkit (OPTK)+5|NH~>00:09,00:0e,00:05,00:06,00:04,00:0b,00:0c
+@B 00:08=06:50+76|方法 3: Linux 配信+7|NH
+@B 00:09=07:1+63|Offline PDF Toolkit (OPTK)+8|WNAH>00:29~>00:0e,00:07,00:05,00:06,00:04,00:0b,00:0c
+@B 00:0a=07:64+62|Repository Layout+4|WNAH
+@B 00:0b=08:1+73|Offline PDF Toolkit (OPTK)+7|NH~>00:09,00:0e,00:07,00:05,00:06,00:04,00:0c
+@B 00:0c=09:1+25|Offline PDF Toolkit (OPTK)+1|NH~>00:09,00:0e,00:07,00:05,00:06,00:04,00:0b
+@B 00:0d=09:26+48|🎯 Описание продукта+5|NH
+@B 00:0e=0a:1+63|Offline PDF Toolkit (OPTK)+8|NH~>00:09,00:07,00:05,00:06,00:04,00:0b,00:0c
+@B 00:0f=0a:64+62|仓库目录结构+4|NH
+@B 00:0g=0b:1+122|Runtime Profile Contract+9|-
+@B 00:0h=0b:123+10|Preset Files|-
+@B 00:0i=0c:1+23|Testing+3|WA
+@B 00:0j=0c:24+28|Manual Regression Checklist|W
+@B 00:0k=0c:52+3|Fallback|-
+@B 00:0l=0d:1+52|THIRD_PARTY_NOTICES+7|N
+@B 00:0m=0e:1+62|core.js:head|W
+@B 00:0n=0e:63+19|normalizeRuntimeProfile|-
+@B 00:0o=0e:82+39|detectRuntime|->00:0n,00:29
+@B 00:0p=0e:121+56|choosePreviewStrategy+2|->00:0n,00:0o
+@B 00:0q=0e:177+101|createPdfWorker+8|W
+@B 00:0r=0e:278+80|getSourcePreviewUrl+3|W>00:0q,00:29
+@B 00:0s=0e:358+50|processPDF|W>00:0q
+@B 00:0t=0e:408+25|fetchPdfEngineInfo|->00:0q
+@B 00:0u=0f:1+40|i18n.js#0|WX#hdr=const i18n = {
+@B 00:0v=0f:41+60|i18n.js#1|WX#hdr=const i18n = {
+@B 00:0w=0f:101+38|i18n.js#2|WX#hdr=const i18n = {
+@B 00:0x=0f:139+59|i18n.js#3|WX#hdr=const i18n = {
+@B 00:0y=0f:198+30|i18n.js#4|WX#hdr=const i18n = {
+@B 00:0z=0f:228+44|i18n.js#5|WX#hdr=const i18n = {
+@B 00:10=0f:272+59|i18n.js#6|WX#hdr=const i18n = {
+@B 00:11=0f:331+50|i18n.js#7|WX#hdr=const i18n = {
+@B 00:12=0f:381+57|i18n.js#8|WX#hdr=const i18n = {
+@B 00:13=0f:438+40|i18n.js#9|WX#hdr=const i18n = {
+@B 00:14=0f:478+62|i18n.js#10|WX#hdr=const i18n = {
+@B 00:15=0f:540+39|i18n.js#11|WX#hdr=const i18n = {
+@B 00:16=0f:579+63|i18n.js#12|WX#hdr=const i18n = {
+@B 00:17=0f:642+41|i18n.js#13|WX#hdr=const i18n = {
+@B 00:18=0f:683+58|i18n.js#14|WX#hdr=const i18n = {
+@B 00:19=0f:741+37|i18n.js#15|WX#hdr=const i18n = {
+@B 00:1a=0f:778+27|i18n.js#16|X#hdr=const i18n = {
+@B 00:1b=0f:805+37|i18n.js#17|WX#hdr=const i18n = {
+@B 00:1c=0f:842+5|i18n.js#18|X#hdr=const i18n = {
+@B 00:1d=0g:1+90|page-expressions.js|EW>00:29
+@B 00:1e=0h:1+159|pdf-thumbnail-runtime.js|W
+@B 00:1f=0i:1+94|preview-controller.js#0|WX>00:0r,00:0p#hdr=/**
+@B 00:1g=0i:95+58|preview-controller.js#1|WX>00:0r,00:0p#hdr=/**
+@B 00:1h=0j:1+3|linux-client.js|-
+@B 00:1i=0k:1+12|linux-lan.js|-
+@B 00:1j=0l:1+3|linux-server.js|-
+@B 00:1k=0m:1+3|web.js|-
+@B 00:1l=0n:1+3|windows-exe.js|-
+@B 00:1m=0o:1+51|runtime-profile.js|EU
+@B 00:1n=0p:1+100|thumbnail-grid.js#0|WX#hdr=/**
+@B 00:1o=0p:101+98|thumbnail-grid.js#1|WX>00:0q#hdr=/**
+@B 00:1p=0p:199+93|thumbnail-grid.js#2|X#hdr=/**
+@B 00:1q=0p:292+91|thumbnail-grid.js#3|WX>00:1x,00:0s,00:0q#hdr=/**
+@B 00:1r=0p:383+99|thumbnail-grid.js#4|WX>00:1z#hdr=/**
+@B 00:1s=0p:482+72|thumbnail-grid.js#5|WX>00:1x#hdr=/**
+@B 00:1t=0p:554+43|thumbnail-grid.js#6|WX#hdr=/**
+@B 00:1u=0q:1+70|ui.js:head#0|WX#hdr=/** /  * MANDATORY LOGIC GATE /  *
+@B 00:1v=0q:71+82|ui.js:head#1|WX>00:1x,00:1y,00:0r#hdr=/** /  * MANDATORY LOGIC GATE /  *
+@B 00:1w=0q:153+15|ui.js:head#2|X#hdr=/** /  * MANDATORY LOGIC GATE /  *
+@B 00:1x=0q:168+87|escapeHtml+8|->00:0q,00:0r
+@B 00:1y=0q:255+31|handleRemoveFile+1|->00:0r,00:1x
+@B 00:1z=0q:286+55|handleProcess+1|W>00:0s,00:0p
+@B 00:20=0q:341+128|resolveSupportedLang|W>00:1x,00:0o,00:0p,00:0t
+@B 00:21=0r:1+21|pdf.worker.js:head|-
+@B 00:22=0r:22+82|createPdfLibBrowserEngine|->00:29
+@B 00:23=0r:104+83|createPdfEngineRegistry+5|->00:22
+@B 00:24=0r:187+89|parseRangeExpression+4|A
+@B 00:25=0r:276+85|inspectIncomingQueueFile+6|W>00:23,00:24
+@B 00:26=0r:361+23|applyDeleteExpressionToAtomicEntries+1|W>00:24
+@B 00:27=0r:384+82|getDocumentPageCountPortable#0|WX>00:23,00:25,00:24,00:26#hdr=function getDocumentPageCountPortable(doc) {
+@B 00:28=0r:466+61|getDocumentPageCountPortable#1|WX>00:24,00:26,00:25,00:23#hdr=function getDocumentPageCountPortable(doc) {
+@B 00:29=0s:1+58|name+30|-
+@B 00:2a=0t:1+44|page-expressions.test.cjs|WT>00:1d,00:29
+@B 00:2b=0u:1+46|loadCoreRuntimeHelpers+1|NT>00:1m,00:2n
+@B 00:2c=0u:47+97|request|NT>00:29,00:2b,00:0o,00:0p
+@B 00:2d=0v:1+128|ui-and-electron.test.cjs|WT>00:29
+@B 00:2e=0w:1+54|loadWorkerHarness+1|WT>00:2n
+@B 00:2f=0w:55+112|makePdfBytes|WT>00:29,00:2e,00:2n
+@B 00:2g=0x:1+36|targetArgs+1|-
+@B 00:2h=0y:1+22|launch-electron.cjs|-
+@B 00:2i=0z:1+63|isPdfPath+5|->00:2l,00:29
+@B 00:2j=0z:64+81|openDefaultAppsFlow|->00:2i,00:2n,00:2l
+@B 00:2k=10:1+35|preload.cjs|-
+@B 00:2l=11:1+36|getRuntimePreset+1|EU
+@B 00:2m=12:1+62|ensureDir+4|->00:29
+@B 00:2n=13:1+41|send+1|N
+@B 00:2o=13:42+88|createLanServer|ENU>00:2n

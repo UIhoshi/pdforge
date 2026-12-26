@@ -1,0 +1,1 @@
+{"id":"CAP-PDF-CORE","name":"Offline PDF Merge/Split/Edit Core","impl":"assets/js/workers/pdf.worker.js,assets/js/core.js","legacy":"","next":"","inv":"100% offline, zero external runtime deps, shared across Web/Electron/LAN","verify":"npm test"}

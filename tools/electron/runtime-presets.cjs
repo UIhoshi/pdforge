@@ -8,7 +8,8 @@ const PRESETS = Object.freeze({
         supportsNewTabPreview: true,
         preferredPreviewStrategy: 'iframe',
         isElectron: true,
-        debugName: 'electron:windows-exe'
+        debugName: 'electron:windows-exe',
+        __standardized: true
     },
     'linux-client': {
         target: 'desktop',
@@ -19,7 +20,8 @@ const PRESETS = Object.freeze({
         supportsNewTabPreview: true,
         preferredPreviewStrategy: 'new_tab',
         isElectron: true,
-        debugName: 'electron:linux-client'
+        debugName: 'electron:linux-client',
+        __standardized: true
     }
 });
 

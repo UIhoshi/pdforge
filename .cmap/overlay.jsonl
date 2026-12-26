@@ -1,0 +1,3 @@
+{"symAnchor":"assets/js/workers/pdf.worker.js::applyDeleteExpressionToAtomicEntries","structHash":"98a8013d41","rule":"Bound delete range expansion to each file's real page count, never MAX_SAFE_INTEGER","edge":""}
+{"symAnchor":"tools/electron/main.cjs::createMainWindow","structHash":"3741ef03ea","rule":"Keep contextIsolation:true and sandbox:true; read PDF launch files in main process only","edge":""}
+{"symAnchor":"tools/server/lan-server.cjs::serveStatic","structHash":"","rule":"Serve only index.html, /__runtime/linux-lan.js, and assets/ with path.relative confinement","edge":""}

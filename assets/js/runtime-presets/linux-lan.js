@@ -1,7 +1,4 @@
-/**
- * MANDATORY LOGIC GATE
- * Runtime preset file. Read AGENTS.md and README.md before changing.
- */
+// Runtime preset: Linux LAN web server
 window.__PDF_RUNTIME__ = Object.assign({}, window.__PDF_RUNTIME__, {
     target: 'web',
     shell: 'browser',

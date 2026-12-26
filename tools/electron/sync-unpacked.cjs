@@ -1,6 +1,10 @@
 /**
  * MANDATORY LOGIC GATE
- * Read AGENTS.md and README.md before changing electron packaging helpers.
+ *
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  */
 const fs = require('fs');
 const path = require('path');
@@ -11,16 +15,9 @@ const TARGET = path.join(ROOT, 'dist-electron', 'win-unpacked', 'resources', 'ap
 const INCLUDED = [
     'index.html',
     'assets',
-    'tools',
+    'tools/electron',
     'package.json',
-    'README.md',
-    'PACKAGING_NOTES.md',
-    'PACKAGING_TARGET_MATRIX.md',
-    'RUNTIME_PROFILE.md',
-    'L1_STATUS_BLUEPRINT.md',
-    'L2_ARCH_DESIGN.md',
-    'L3_FUNCTION_REGISTRY.md',
-    'TESTING.md'
+    'README.md'
 ];
 
 function ensureDir(dirPath) {

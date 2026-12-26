@@ -1,17 +1,17 @@
 ﻿/**
  * MANDATORY LOGIC GATE
- * 
- * Before making changes here, read `AGENTS.md` and `README.md` first.
- * Then follow the repository-declared logic entry chain (L1/L2/L3).
  *
- * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or 
- * complex features without explicit L1-level architectural approval.
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  *
- * Do not start implementation before the startup loop is complete.
+ * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or
+ * complex features without explicit architectural approval.
  */
 
 /**
- * UI & DOM Logic
+ * UI & DOM Bootstrap, Queue Management & File Import
  */
 
 const UI = {
@@ -142,223 +142,17 @@ const UI = {
         });
     },
 
-    updateResultBar() {
-        this.resultBar.innerHTML = '';
-        if (AppState.currentMode === 'merge' || !AppState.splitResults.length) {
-            this.resultBar.style.display = 'none';
-            return;
-        }
-        this.resultBar.style.display = 'flex';
-        AppState.splitResults.forEach((res, idx) => {
-            const div = document.createElement('div');
-            div.className = 'result-item' + (idx === 0 ? ' active' : '');
-            div.innerText = res.name;
-            div.onclick = () => {
-                document.querySelectorAll('.result-item').forEach((el) => el.classList.remove('active'));
-                div.classList.add('active');
-                this.presentPreview(idx);
-            };
-            this.resultBar.appendChild(div);
-        });
-    },
-
-    showPreview(idx) {
-        if (!AppState.splitResults || !AppState.splitResults[idx]) return;
-        this.emptyHint.style.display = 'none';
-        this.pdfPreview.style.display = 'block';
-        this.pdfPreview.src = AppState.splitResults[idx].url;
-        AppState.activePreview = {
-            kind: 'result',
-            sourceFileId: null,
-            resultIndex: idx
-        };
-        this.openTabBtn.disabled = false;
-    },
-
-    showSourcePreview(fileId) {
-        const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
-        if (!fileEntry || !fileEntry.fileRef) return;
-        const sourceUrl = getSourcePreviewUrl(fileEntry);
-        if (!sourceUrl) return;
-        this.emptyHint.style.display = 'none';
-        this.pdfPreview.style.display = 'block';
-        this.pdfPreview.src = sourceUrl;
-        this.resultBar.style.display = 'none';
-        AppState.activePreview = {
-            kind: 'source',
-            sourceFileId: fileId,
-            resultIndex: 0
-        };
-        this.openTabBtn.disabled = false;
-    },
-
-    resetPreview() {
-        this.pdfPreview.removeAttribute('src');
-        this.pdfPreview.style.display = 'none';
-        this.emptyHint.style.display = 'block';
-        this.resultBar.innerHTML = '';
-        this.resultBar.style.display = 'none';
-        AppState.activePreview = {
-            kind: 'empty',
-            sourceFileId: null,
-            resultIndex: 0
-        };
-        this.openTabBtn.disabled = true;
-        this.updatePreviewStrategyBanner();
-    },
-
-    updatePreviewStrategyBanner(messageOverride) {
-        const lang = AppState.lang;
-        const meta = getPreviewStrategyMeta();
-        let message = messageOverride || '';
-        if (!message) {
-            if (meta.strategy === 'iframe') message = lang.previewStrategyIframe;
-            else if (meta.strategy === 'new_tab') message = lang.previewStrategyNewTab;
-            else message = lang.previewStrategyDownloadOnly;
-        }
-        const profile = meta.runtime && meta.runtime.runtimeProfile ? meta.runtime.runtimeProfile : null;
-        if (profile && profile.debugName) message += ` [${profile.debugName}]`;
-        this.previewStatusBanner.innerText = message;
-        this.previewStatusBanner.style.display = message ? 'block' : 'none';
-    },
-
-    openPreviewInNewTab(idx) {
-        const result = AppState.splitResults && AppState.splitResults[idx];
-        if (!result || !result.url) return false;
-        const opened = window.open(result.url, '_blank', 'noopener');
-        return !!opened;
-    },
-
-    openSourcePreviewInNewTab(fileId) {
-        const fileEntry = AppState.fileQueue.find((file) => file.id === fileId);
-        if (!fileEntry) return false;
-        const sourceUrl = getSourcePreviewUrl(fileEntry);
-        if (!sourceUrl) return false;
-        const opened = window.open(sourceUrl, '_blank', 'noopener');
-        return !!opened;
-    },
-
-    presentPreview(idx) {
-        const meta = getPreviewStrategyMeta();
-        AppState.lastPreviewIndex = idx;
-        if (!meta.runtime.isElectron && meta.strategy === 'new_tab') {
-            const opened = this.openPreviewInNewTab(idx);
-            this.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
-            return;
-        }
-        if (meta.strategy === 'download_only') {
-            this.updatePreviewStrategyBanner(AppState.lang.previewDownloadOnlyMessage);
-            return;
-        }
-        this.showPreview(idx);
-        this.updatePreviewStrategyBanner();
-    },
-
-    presentSourcePreview(fileId) {
-        const meta = getPreviewStrategyMeta();
-        if (!meta.runtime.isElectron && meta.strategy === 'new_tab') {
-            const opened = this.openSourcePreviewInNewTab(fileId);
-            this.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
-            return;
-        }
-        if (meta.strategy === 'download_only') {
-            this.updatePreviewStrategyBanner(AppState.lang.previewDownloadOnlyMessage);
-            return;
-        }
-        this.showSourcePreview(fileId);
-        this.updatePreviewStrategyBanner();
-    },
-
-    renderPlaceholderGrid() {
-        const lang = AppState.lang;
-        const enabled = AppState.placeholderGridEnabled;
-        const hasFiles = AppState.fileQueue.length > 0;
-        this.gridShell.style.display = 'block';
-        this.gridShell.classList.toggle('enabled', enabled);
-        this.previewArea.classList.toggle('grid-only-mode', enabled && hasFiles);
-        this.gridToggleBtn.innerText = enabled ? lang.placeholderGridHide : lang.placeholderGridShow;
-        this.gridToggleBtn.disabled = !hasFiles;
-        this.gridActionGroup.style.display = enabled ? 'flex' : 'none';
-        document.getElementById('ui-undoDeleteBtn').disabled = AppState.deletedPageKeyHistory.length === 0;
-        this.gridSelectionSummary.innerText = enabled ? formatSelectionSummary(AppState.selectedPlaceholderKeys.length) : '';
-        this.gridHint.innerText = AppState.currentMode === 'merge' ? lang.placeholderGridHintMerge : lang.placeholderGridHint;
-        applyPlaceholderGridScale();
-
-        if (!enabled || !hasFiles) {
-            this.grid.innerHTML = '';
-            this.hideGridContextMenu();
-            return;
-        }
-
-        const descriptors = buildPlaceholderDescriptors();
-        AppState.placeholderDescriptors = descriptors;
-        const excluded = parseDeleteRangeToPageNumbers(this.deletePagesInput.value);
-        this.grid.innerHTML = '';
-
-        descriptors.forEach((descriptor, idx) => {
-            const selected = AppState.selectedPlaceholderKeys.includes(descriptor.key);
-            const card = document.createElement('div');
-            const globallyExcluded = AppState.currentMode === 'split' && excluded.has(descriptor.pageNumber);
-            card.className = 'thumb-card' + (selected ? ' selected' : '') + (globallyExcluded ? ' excluded' : '');
-            card.dataset.key = descriptor.key;
-            card.draggable = AppState.currentMode === 'merge';
-            
-            // Add a canvas and a loading hint
-            card.innerHTML = `
-                <div class="thumb-card-preview">
-                    <div class="render-status" style="position:absolute; font-size:0.6rem; color:#909399;">Loading...</div>
-                    <canvas id="canvas-${descriptor.key}"></canvas>
-                </div>
-                <div class="thumb-card-label">${lang.pageCardPage} ${descriptor.pageNumber}</div>
-                <div class="thumb-card-meta">${escapeHtml(descriptor.fileName)}</div>
-            `;
-
-            const rotation = AppState.pageRotationMap[descriptor.key] || 0;
-            if (rotation) {
-                const badge = document.createElement('div');
-                badge.className = 'thumb-card-rotation';
-                badge.innerText = `↻ ${rotation}°`;
-                card.appendChild(badge);
-            }
-            card.addEventListener('click', (event) => handlePlaceholderCardClick(descriptor, idx, event));
-            card.addEventListener('contextmenu', (event) => handlePlaceholderContextMenu(descriptor, idx, event));
-            if (AppState.currentMode === 'merge') {
-                card.addEventListener('dragstart', () => {
-                    AppState.placeholderDraggedKey = descriptor.key;
-                    AppState.placeholderDragTargetKey = null;
-                    card.classList.add('dragging');
-                });
-                card.addEventListener('dragover', (event) => {
-                    event.preventDefault();
-                    setPlaceholderDragTarget(descriptor.key);
-                });
-                card.addEventListener('drop', (event) => {
-                    event.preventDefault();
-                    handlePlaceholderCardDrop(descriptor.key);
-                });
-                card.addEventListener('dragleave', () => {
-                    if (AppState.placeholderDragTargetKey === descriptor.key) {
-                        clearPlaceholderDragTarget();
-                    }
-                });
-                card.addEventListener('dragend', () => {
-                    AppState.placeholderDraggedKey = null;
-                    AppState.placeholderDragTargetKey = null;
-                    card.classList.remove('dragging');
-                    UI.renderPlaceholderGrid();
-                });
-            }
-            this.grid.appendChild(card);
-            renderPlaceholderCardThumbnail(card, descriptor);
-        });
-    },
-
-    hideGridContextMenu() {
-        this.gridContextMenu.style.display = 'none';
-    },
-
     setStatus(text, isBusy = false) {
-        this.status.innerHTML = isBusy ? `<span class="spinner"></span> ${text}` : text;
+        const message = text == null ? '' : String(text);
+        this.status.textContent = '';
+        if (isBusy) {
+            const spinner = document.createElement('span');
+            spinner.className = 'spinner';
+            this.status.appendChild(spinner);
+            this.status.appendChild(document.createTextNode(` ${message}`));
+        } else {
+            this.status.textContent = message;
+        }
         document.getElementById('ui-previewBtn').disabled = isBusy;
         document.getElementById('ui-downloadBtn').disabled = isBusy;
         document.getElementById('ui-addBtn').disabled = isBusy;
@@ -366,6 +160,10 @@ const UI = {
         this.openTabBtn.disabled = isBusy || !hasPreview;
     }
 };
+
+if (typeof window !== 'undefined') {
+    Object.assign(UI, window.PreviewController || {}, window.ThumbnailGrid || {});
+}
 
 function escapeHtml(value) {
     return String(value)
@@ -384,21 +182,6 @@ function formatUiError(message) {
     return text;
 }
 
-function resetPlaceholderState() {
-    AppState.placeholderGridEnabled = false;
-    AppState.placeholderDescriptors = [];
-    AppState.selectedPlaceholderKeys = [];
-    AppState.placeholderSelectionAnchorKey = null;
-    AppState.placeholderCardScale = 1;
-    AppState.placeholderDraggedKey = null;
-    AppState.placeholderDragTargetKey = null;
-    AppState.pageOrderMap = [];
-    AppState.excludedPageKeys = [];
-    AppState.deletedPageKeyHistory = [];
-    AppState.pageRotationMap = {};
-    UI.hideGridContextMenu();
-}
-
 function invalidateResultsIfNeeded(reasonText) {
     if (!AppState.splitResults.length) return;
     clearSplitResults();
@@ -413,8 +196,8 @@ async function previewImportedFiles(importedEntries, hadResults) {
         return;
     }
 
-    for (const entry of importedEntries) {
-        UI.presentSourcePreview(entry.id);
+    if (importedEntries[0]) {
+        UI.presentSourcePreview(importedEntries[0].id);
         return;
     }
 
@@ -425,22 +208,32 @@ async function previewImportedFiles(importedEntries, hadResults) {
     }
 }
 
+async function importPdfFiles(files) {
+    if (!files || !files.length) return;
+    const hadResults = AppState.splitResults.length > 0;
+    UI.setStatus(AppState.lang.statusProcessing, true);
+    resetPlaceholderState();
+    const importedEntries = await addFilesToQueue(
+        files,
+        (msg) => UI.setStatus(msg, true),
+        (err) => UI.setStatus(formatUiError(err))
+    );
+    UI.renderFileList();
+    UI.renderPlaceholderGrid();
+    if (hadResults) {
+        invalidateResultsIfNeeded(AppState.lang.resultsCleared);
+    }
+    await previewImportedFiles(importedEntries || [], hadResults);
+    if (AppState.activePreview.kind === 'empty') UI.setStatus('');
+}
+
 async function importDesktopLaunchFiles(filePayloads = []) {
     if (!Array.isArray(filePayloads) || filePayloads.length === 0) return;
     const pdfFiles = filePayloads
         .filter((item) => item && item.bytes && item.name)
         .map((item) => new File([item.bytes], item.name, { type: 'application/pdf' }));
     if (pdfFiles.length === 0) return;
-
-    const hadResults = AppState.splitResults.length > 0;
-    UI.setStatus(AppState.lang.statusProcessing, true);
-    resetPlaceholderState();
-    const importedEntries = await addFilesToQueue(pdfFiles, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
-    UI.renderFileList();
-    UI.renderPlaceholderGrid();
-    if (hadResults) invalidateResultsIfNeeded(AppState.lang.resultsCleared);
-    await previewImportedFiles(importedEntries || [], hadResults);
-    if (AppState.activePreview.kind === 'empty') UI.setStatus('');
+    await importPdfFiles(pdfFiles);
 }
 
 function shouldShowDesktopDefaultPrompt() {
@@ -453,559 +246,10 @@ function syncDesktopDefaultPromptVisibility() {
     UI.desktopDefaultPrompt.style.display = shouldShowDesktopDefaultPrompt() ? 'block' : 'none';
 }
 
-function isValidPageExpression(value, allowGroups = false) {
-    if (!value) return false;
-    const groups = value.split(';').map((group) => group.trim()).filter(Boolean);
-    if (groups.length === 0) return false;
-    if (!allowGroups && groups.length !== 1) return false;
-    return groups.every((group) => {
-        const segments = group.split(',').map((segment) => segment.trim()).filter(Boolean);
-        if (segments.length === 0) return false;
-        return segments.every((segment) => /^\d+(-\d+)?$/.test(segment));
-    });
-}
-
-function isValidSplitRangeInput(value) {
-    return isValidPageExpression(value, true);
-}
-
-function isValidDeleteRangeInput(value) {
-    return isValidPageExpression(value, false);
-}
-
-function parseDeleteRangeToPageNumbers(value) {
-    const set = new Set();
-    const text = (value || '').trim();
-    if (!text || !isValidDeleteRangeInput(text)) return set;
-    text.split(',').map((segment) => segment.trim()).filter(Boolean).forEach((segment) => {
-        if (segment.includes('-')) {
-            const [startRaw, endRaw] = segment.split('-');
-            const start = Number(startRaw);
-            const end = Number(endRaw);
-            if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-            const lo = Math.min(start, end);
-            const hi = Math.max(start, end);
-            for (let page = lo; page <= hi; page += 1) set.add(page);
-        } else {
-            const page = Number(segment);
-            if (Number.isFinite(page)) set.add(page);
-        }
-    });
-    return set;
-}
-
-function compactPageNumbersToExpression(pageNumbers) {
-    const sorted = Array.from(new Set(pageNumbers.filter((n) => Number.isFinite(n) && n > 0))).sort((a, b) => a - b);
-    if (!sorted.length) return '';
-    const parts = [];
-    let start = sorted[0];
-    let prev = sorted[0];
-    for (let i = 1; i < sorted.length; i += 1) {
-        const current = sorted[i];
-        if (current === prev + 1) {
-            prev = current;
-            continue;
-        }
-        parts.push(start === prev ? `${start}` : `${start}-${prev}`);
-        start = current;
-        prev = current;
-    }
-    parts.push(start === prev ? `${start}` : `${start}-${prev}`);
-    return parts.join(',');
-}
-
-function mergeDeleteExpression(existingValue, pageNumbers) {
-    const set = parseDeleteRangeToPageNumbers(existingValue);
-    pageNumbers.forEach((page) => set.add(page));
-    return compactPageNumbersToExpression(Array.from(set));
-}
-
-function buildPlaceholderDescriptors() {
-    if (!AppState.fileQueue.length) return [];
-    if (AppState.currentMode === 'split') {
-        const target = AppState.fileQueue[0];
-        if (!target) return [];
-        const descriptors = Array.from({ length: target.pages }, (_, pageIndex) => ({
-            key: `${target.id}:${pageIndex}`,
-            fileId: target.id,
-            fileName: target.name,
-            pageIndex,
-            pageNumber: pageIndex + 1
-        }));
-        const excludedKeys = new Set(AppState.excludedPageKeys);
-        return descriptors.filter((descriptor) => !excludedKeys.has(descriptor.key));
-    }
-    const defaultDescriptors = AppState.fileQueue.flatMap((file) => Array.from({ length: file.pages }, (_, pageIndex) => ({
-        key: `${file.id}:${pageIndex}`,
-        fileId: file.id,
-        fileName: file.name,
-        pageIndex,
-        pageNumber: pageIndex + 1
-    })));
-    const excludedKeys = new Set(AppState.excludedPageKeys);
-    const visibleDescriptors = defaultDescriptors.filter((descriptor) => !excludedKeys.has(descriptor.key));
-    if (!AppState.pageOrderMap.length) return visibleDescriptors;
-
-    const descriptorMap = new Map(visibleDescriptors.map((descriptor) => [descriptor.key, descriptor]));
-    const ordered = [];
-
-    AppState.pageOrderMap.forEach((entry) => {
-        const key = `${entry.fileId}:${entry.pageIndex}`;
-        if (descriptorMap.has(key)) {
-            ordered.push(descriptorMap.get(key));
-            descriptorMap.delete(key);
-        }
-    });
-
-    return ordered.concat(Array.from(descriptorMap.values()));
-}
-
-function formatSelectionSummary(count) {
-    const lang = AppState.lang;
-    return count > 0 ? lang.pageSelectionCount.replace('{count}', String(count)) : lang.pageSelectionNone;
-}
-
-function getPlaceholderIndexByKey(key) {
-    return AppState.placeholderDescriptors.findIndex((descriptor) => descriptor.key === key);
-}
-
-function updatePlaceholderSelection(keys, anchorKey) {
-    AppState.selectedPlaceholderKeys = Array.from(new Set(keys));
-    AppState.placeholderSelectionAnchorKey = anchorKey || (AppState.selectedPlaceholderKeys[0] || null);
-    syncPlaceholderSelectionUi();
-}
-
-function syncPlaceholderSelectionUi() {
-    const selected = new Set(AppState.selectedPlaceholderKeys);
-    UI.grid.querySelectorAll('.thumb-card').forEach((card) => {
-        card.classList.toggle('selected', selected.has(card.dataset.key));
-    });
-    UI.gridSelectionSummary.innerText = AppState.placeholderGridEnabled
-        ? formatSelectionSummary(AppState.selectedPlaceholderKeys.length)
-        : '';
-}
-
-function findPlaceholderDescriptorByKey(key) {
-    return AppState.placeholderDescriptors.find((descriptor) => descriptor.key === key) || null;
-}
-
-function findPlaceholderCardByKey(key) {
-    return UI.grid.querySelector(`.thumb-card[data-key="${CSS.escape(key)}"]`);
-}
-
-const placeholderRerenderQueue = {
-    frameId: 0,
-    keys: new Set(),
-    keepCurrentFrame: false,
-    prewarm: false
-};
-
-function applyPlaceholderGridScale() {
-    UI.grid.style.setProperty('--card-scale', String(AppState.placeholderCardScale));
-}
-
-function setPlaceholderCardPendingRotation(card, key) {
-    if (!card) return;
-    const preview = card.querySelector('.thumb-card-preview');
-    if (!preview) return;
-    const rotation = AppState.pageRotationMap[key] || 0;
-    preview.classList.add('render-pending');
-    preview.dataset.pendingRotation = String(rotation);
-}
-
-function clearPlaceholderCardPendingRotation(card) {
-    if (!card) return;
-    const preview = card.querySelector('.thumb-card-preview');
-    if (!preview) return;
-    preview.classList.remove('render-pending');
-    delete preview.dataset.pendingRotation;
-}
-
-function syncPlaceholderCardRotationUi(card, key) {
-    if (!card) return;
-    const rotation = AppState.pageRotationMap[key] || 0;
-    let badge = card.querySelector('.thumb-card-rotation');
-    if (rotation) {
-        if (!badge) {
-            badge = document.createElement('div');
-            badge.className = 'thumb-card-rotation';
-            card.appendChild(badge);
-        }
-        badge.innerText = `↻ ${rotation}°`;
-    } else if (badge) {
-        badge.remove();
-    }
-}
-
-function renderPlaceholderCardThumbnail(card, descriptor, options = {}) {
-    const { keepCurrentFrame = false, prewarm = false } = options;
-    const rotation = AppState.pageRotationMap[descriptor.key] || 0;
-    syncPlaceholderCardRotationUi(card, descriptor.key);
-
-    if (window.PdfThumbnailRuntime && window.PdfThumbnailRuntime.available) {
-        const fileEntry = AppState.fileQueue.find((f) => f.id === descriptor.fileId);
-        const renderSourceFile = fileEntry ? getSourcePreviewFile(fileEntry) : null;
-        if (renderSourceFile) {
-            const canvas = card.querySelector('canvas');
-            const status = card.querySelector('.render-status');
-            const hadFrame = card.dataset.thumbReady === '1' && canvas.width > 0 && canvas.height > 0;
-            const shouldKeepFrame = keepCurrentFrame && hadFrame;
-            const requestId = String((Number(card.dataset.renderRequestId || '0') + 1));
-            card.dataset.renderRequestId = requestId;
-
-            if (!shouldKeepFrame) {
-                status.style.display = 'block';
-                status.style.color = '#909399';
-                status.innerText = 'Loading...';
-                canvas.style.display = 'block';
-            } else {
-                status.style.display = 'none';
-                canvas.style.display = 'block';
-            }
-
-            const uiTimeout = !shouldKeepFrame ? setTimeout(() => {
-                if (card.dataset.renderRequestId === requestId && status.style.display !== 'none') {
-                    status.innerText = 'Offline Mode';
-                    canvas.style.display = 'none';
-                }
-            }, 10000) : null;
-
-            window.PdfThumbnailRuntime.renderPageThumbnail(
-                renderSourceFile,
-                descriptor.pageNumber,
-                canvas,
-                { rotation, keepCurrentFrame: shouldKeepFrame }
-            ).then(() => {
-                if (uiTimeout) clearTimeout(uiTimeout);
-                if (card.dataset.renderRequestId !== requestId) {
-                    const latestDescriptor = findPlaceholderDescriptorByKey(descriptor.key);
-                    if (latestDescriptor) {
-                        requestAnimationFrame(() => renderPlaceholderCardThumbnail(card, latestDescriptor, {
-                            keepCurrentFrame: true,
-                            prewarm: false
-                        }));
-                    }
-                    return;
-                }
-                status.style.display = 'none';
-                canvas.style.display = 'block';
-                card.dataset.thumbReady = '1';
-                clearPlaceholderCardPendingRotation(card);
-                if (prewarm && typeof window.PdfThumbnailRuntime.prewarmPageRotations === 'function') {
-                    window.PdfThumbnailRuntime.prewarmPageRotations(
-                        renderSourceFile,
-                        descriptor.pageNumber,
-                        [0, 90, 180, 270].filter((angle) => angle !== rotation)
-                    );
-                }
-            }).catch((err) => {
-                if (uiTimeout) clearTimeout(uiTimeout);
-                if (card.dataset.renderRequestId !== requestId) {
-                    const latestDescriptor = findPlaceholderDescriptorByKey(descriptor.key);
-                    if (latestDescriptor) {
-                        requestAnimationFrame(() => renderPlaceholderCardThumbnail(card, latestDescriptor, {
-                            keepCurrentFrame: true,
-                            prewarm: false
-                        }));
-                    }
-                    return;
-                }
-                if (!shouldKeepFrame) {
-                    status.innerText = 'Err';
-                    status.style.color = 'red';
-                    canvas.style.display = 'none';
-                }
-                console.warn('Rendering failed for card', descriptor.key, err);
-            });
-            return;
-        }
-        const status = card.querySelector('.render-status');
-        const canvas = card.querySelector('canvas');
-        status.innerText = 'No File';
-        status.style.color = '#e6a23c';
-        canvas.style.display = 'none';
-        return;
-    }
-    const status = card.querySelector('.render-status');
-    const canvas = card.querySelector('canvas');
-    status.innerText = 'Offline Mode';
-    status.style.color = '#909399';
-    canvas.style.display = 'none';
-}
-
-function rerenderPlaceholderCards(keys, options = {}) {
-    keys.forEach((key) => {
-        const card = findPlaceholderCardByKey(key);
-        const descriptor = findPlaceholderDescriptorByKey(key);
-        if (card && descriptor) {
-            renderPlaceholderCardThumbnail(card, descriptor, options);
-        }
-    });
-}
-
-function schedulePlaceholderCardRerender(keys, options = {}) {
-    keys.forEach((key) => placeholderRerenderQueue.keys.add(key));
-    placeholderRerenderQueue.keepCurrentFrame = placeholderRerenderQueue.keepCurrentFrame || !!options.keepCurrentFrame;
-    placeholderRerenderQueue.prewarm = placeholderRerenderQueue.prewarm || !!options.prewarm;
-    if (placeholderRerenderQueue.frameId) return;
-    placeholderRerenderQueue.frameId = requestAnimationFrame(() => {
-        const queuedKeys = Array.from(placeholderRerenderQueue.keys);
-        const queuedOptions = {
-            keepCurrentFrame: placeholderRerenderQueue.keepCurrentFrame,
-            prewarm: placeholderRerenderQueue.prewarm
-        };
-        placeholderRerenderQueue.frameId = 0;
-        placeholderRerenderQueue.keys.clear();
-        placeholderRerenderQueue.keepCurrentFrame = false;
-        placeholderRerenderQueue.prewarm = false;
-        rerenderPlaceholderCards(queuedKeys, queuedOptions);
-    });
-}
-
-function clearPlaceholderDragTarget() {
-    AppState.placeholderDragTargetKey = null;
-    UI.grid.querySelectorAll('.thumb-card.drop-target').forEach((card) => {
-        card.classList.remove('drop-target');
-    });
-}
-
-function setPlaceholderDragTarget(key) {
-    if (AppState.placeholderDragTargetKey === key) return;
-    clearPlaceholderDragTarget();
-    AppState.placeholderDragTargetKey = key;
-    const target = UI.grid.querySelector(`.thumb-card[data-key="${CSS.escape(key)}"]`);
-    if (target) target.classList.add('drop-target');
-}
-
-function syncPageOrderMapFromDescriptors(descriptors) {
-    AppState.pageOrderMap = descriptors.map((descriptor) => ({
-        fileId: descriptor.fileId,
-        pageIndex: descriptor.pageIndex
-    }));
-}
-
-function handlePlaceholderCardDrop(targetKey) {
-    const sourceKey = AppState.placeholderDraggedKey;
-    if (!sourceKey || sourceKey === targetKey || AppState.currentMode !== 'merge') return;
-
-    const descriptors = AppState.placeholderDescriptors.slice();
-    const sourceIndex = descriptors.findIndex((descriptor) => descriptor.key === sourceKey);
-    const targetIndex = descriptors.findIndex((descriptor) => descriptor.key === targetKey);
-    if (sourceIndex < 0 || targetIndex < 0) return;
-
-    const moved = descriptors.splice(sourceIndex, 1)[0];
-    descriptors.splice(targetIndex, 0, moved);
-    syncPageOrderMapFromDescriptors(descriptors);
-    AppState.placeholderDescriptors = descriptors;
-    AppState.placeholderDraggedKey = null;
-    clearPlaceholderDragTarget();
-    updatePlaceholderSelection([moved.key], moved.key);
-    UI.renderPlaceholderGrid();
-    invalidateResultsIfNeeded(AppState.lang.pageReorderApplied || AppState.lang.resultsCleared);
-}
-
-function handlePlaceholderCardClick(descriptor, descriptorIndex, event) {
-    UI.hideGridContextMenu();
-    const key = descriptor.key;
-    const current = new Set(AppState.selectedPlaceholderKeys);
-
-    if (event.shiftKey && AppState.placeholderSelectionAnchorKey) {
-        const anchorIndex = getPlaceholderIndexByKey(AppState.placeholderSelectionAnchorKey);
-        const start = Math.min(anchorIndex, descriptorIndex);
-        const end = Math.max(anchorIndex, descriptorIndex);
-        updatePlaceholderSelection(AppState.placeholderDescriptors.slice(start, end + 1).map((item) => item.key), AppState.placeholderSelectionAnchorKey);
-        return;
-    }
-
-    if (event.ctrlKey || event.metaKey) {
-        if (current.has(key)) current.delete(key);
-        else current.add(key);
-        updatePlaceholderSelection(Array.from(current), key);
-        return;
-    }
-
-    updatePlaceholderSelection([key], key);
-}
-
-function handlePlaceholderContextMenu(descriptor, descriptorIndex, event) {
-    event.preventDefault();
-    const key = descriptor.key;
-    if (!AppState.selectedPlaceholderKeys.includes(key)) {
-        updatePlaceholderSelection([key], key);
-    }
-    UI.gridContextMenu.style.display = 'block';
-    UI.gridContextMenu.style.left = `${event.clientX}px`;
-    UI.gridContextMenu.style.top = `${event.clientY}px`;
-}
-
-async function rerunPreviewAfterGridAction(statusText) {
-    UI.hideGridContextMenu();
-    UI.setStatus(statusText, true);
-    const result = await processPDF(false, {
-        rangeStr: UI.rangeInput.value.trim(),
-        deletePagesStr: UI.deletePagesInput.value.trim(),
-        excludedPageKeys: AppState.excludedPageKeys,
-        pageOrderMap: AppState.pageOrderMap,
-        rotateMap: AppState.pageRotationMap,
-        promptRename: () => 'combined.pdf'
-    });
-    if (result && result.success) {
-        UI.updateResultBar();
-        if (AppState.splitResults.length > 0) UI.presentPreview(0);
-        UI.setStatus(AppState.lang.statusDone);
-    } else if (result && result.cancelled) {
-        UI.setStatus('');
-    } else {
-        UI.setStatus((result && result.error) || AppState.lang.statusErr);
-    }
-    UI.renderPlaceholderGrid();
-}
-
-function invalidatePreviewForEdit(message) {
-    if (AppState.splitResults.length) {
-        clearSplitResults();
-        AppState.lastPreviewIndex = 0;
-        UI.resetPreview();
-    }
-    UI.setStatus(message || AppState.lang.resultsCleared);
-    document.getElementById('ui-undoDeleteBtn').disabled = AppState.deletedPageKeyHistory.length === 0;
-}
-
-async function handleDeleteSelectedThumbnails() {
-    if (!AppState.selectedPlaceholderKeys.length) {
-        UI.setStatus(AppState.lang.pageDeleteNoSelection);
-        return;
-    }
-    if (AppState.currentMode === 'merge') {
-        const excluded = new Set(AppState.excludedPageKeys);
-        const deletedKeys = Array.from(AppState.selectedPlaceholderKeys);
-        deletedKeys.forEach((key) => excluded.add(key));
-        AppState.excludedPageKeys = Array.from(excluded);
-        AppState.deletedPageKeyHistory.push(deletedKeys);
-        AppState.selectedPlaceholderKeys = [];
-        AppState.placeholderSelectionAnchorKey = null;
-        UI.hideGridContextMenu();
-        UI.renderPlaceholderGrid();
-        invalidatePreviewForEdit(AppState.lang.pageDeleteApplied);
-        return;
-    }
-    const selectedPages = AppState.selectedPlaceholderKeys
-        .map((key) => AppState.placeholderDescriptors.find((descriptor) => descriptor.key === key))
-        .filter(Boolean)
-        .map((descriptor) => descriptor.pageNumber);
-    UI.deletePagesInput.value = mergeDeleteExpression(UI.deletePagesInput.value, selectedPages);
-    AppState.selectedPlaceholderKeys = [];
-    AppState.placeholderSelectionAnchorKey = null;
-    await rerunPreviewAfterGridAction(AppState.lang.pageDeleteApplied);
-}
-
-function handleUndoDeleteThumbnails() {
-    if (!AppState.deletedPageKeyHistory.length) {
-        UI.setStatus(AppState.lang.pageUndoDeleteEmpty);
-        return;
-    }
-    const restoreKeys = AppState.deletedPageKeyHistory.pop();
-    const excluded = new Set(AppState.excludedPageKeys);
-    restoreKeys.forEach((key) => excluded.delete(key));
-    AppState.excludedPageKeys = Array.from(excluded);
-    AppState.selectedPlaceholderKeys = [];
-    AppState.placeholderSelectionAnchorKey = null;
-    UI.hideGridContextMenu();
-    UI.renderPlaceholderGrid();
-    invalidatePreviewForEdit(AppState.lang.pageUndoDeleteApplied);
-}
-
-async function handleRotateSelectedThumbnails(delta) {
-    if (!AppState.selectedPlaceholderKeys.length) {
-        UI.setStatus(AppState.lang.pageRotateNoSelection);
-        return;
-    }
-    const affectedKeys = Array.from(AppState.selectedPlaceholderKeys);
-    AppState.selectedPlaceholderKeys.forEach((key) => {
-        const current = AppState.pageRotationMap[key] || 0;
-        const next = (current + delta + 360) % 360;
-        if (next === 0) delete AppState.pageRotationMap[key];
-        else AppState.pageRotationMap[key] = next;
-    });
-    UI.hideGridContextMenu();
-    affectedKeys.forEach((key) => {
-        const card = findPlaceholderCardByKey(key);
-        if (card) {
-            syncPlaceholderCardRotationUi(card, key);
-            setPlaceholderCardPendingRotation(card, key);
-        }
-    });
-    schedulePlaceholderCardRerender(affectedKeys, {
-        keepCurrentFrame: true,
-        prewarm: true
-    });
-    invalidatePreviewForEdit(AppState.lang.pageRotateApplied);
-}
-
-function handleClearThumbnailSelection() {
-    AppState.selectedPlaceholderKeys = [];
-    AppState.placeholderSelectionAnchorKey = null;
-    UI.hideGridContextMenu();
-    syncPlaceholderSelectionUi();
-}
-
-function hasPendingEditModePreviewChanges() {
-    return AppState.currentMode === 'merge' && (
-        AppState.excludedPageKeys.length > 0
-        || AppState.deletedPageKeyHistory.length > 0
-        || AppState.pageOrderMap.length > 0
-        || Object.keys(AppState.pageRotationMap).length > 0
-    );
-}
-
-async function handleToggleThumbnailStrip() {
-    if (!AppState.fileQueue.length) return;
-
-    if (AppState.placeholderGridEnabled) {
-        UI.hideGridContextMenu();
-
-        if (AppState.splitResults.length > 0) {
-            AppState.placeholderGridEnabled = false;
-            UI.renderPlaceholderGrid();
-            UI.presentPreview(AppState.lastPreviewIndex || 0);
-            return;
-        }
-
-        if (hasPendingEditModePreviewChanges()) {
-            await handleProcess(false);
-            return;
-        }
-    }
-
-    AppState.placeholderGridEnabled = !AppState.placeholderGridEnabled;
-    UI.hideGridContextMenu();
-    UI.renderPlaceholderGrid();
-}
-
-function handlePlaceholderGridWheel(event) {
-    if (!AppState.placeholderGridEnabled || !event.ctrlKey) return;
-    event.preventDefault();
-    const delta = event.deltaY < 0 ? 0.1 : -0.1;
-    const next = Math.min(1.8, Math.max(0.6, AppState.placeholderCardScale + delta));
-    if (next === AppState.placeholderCardScale) return;
-    AppState.placeholderCardScale = Number(next.toFixed(2));
-    applyPlaceholderGridScale();
-}
-
 async function handleFileSelect(input) {
     if (!input.files.length) return;
-    const hadResults = AppState.splitResults.length > 0;
-    UI.setStatus(AppState.lang.statusProcessing, true);
-    resetPlaceholderState();
-    const importedEntries = await addFilesToQueue(input.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
+    await importPdfFiles(input.files);
     input.value = '';
-    UI.renderFileList();
-    UI.renderPlaceholderGrid();
-    if (hadResults) {
-        invalidateResultsIfNeeded(AppState.lang.resultsCleared);
-    }
-    await previewImportedFiles(importedEntries || [], hadResults);
-    if (AppState.activePreview.kind === 'empty') UI.setStatus('');
 }
 
 async function handleRemoveFile(idx) {
@@ -1085,22 +329,8 @@ async function handleProcess(isDownload) {
         }
         UI.setStatus(lang.statusDone);
     } else {
-        UI.setStatus(result.error || lang.statusErr);
+        UI.setStatus((result && result.error) || lang.statusErr);
     }
-}
-
-function handleOpenCurrentPreviewInNewTab() {
-    if (AppState.activePreview.kind === 'source' && AppState.activePreview.sourceFileId) {
-        const opened = UI.openSourcePreviewInNewTab(AppState.activePreview.sourceFileId);
-        UI.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
-        return;
-    }
-    if (!AppState.splitResults.length) {
-        UI.setStatus(AppState.lang.noPreviewAvailable);
-        return;
-    }
-    const opened = UI.openPreviewInNewTab(AppState.lastPreviewIndex || 0);
-    UI.updatePreviewStrategyBanner(opened ? AppState.lang.previewOpenedInNewTab : AppState.lang.previewPopupBlocked);
 }
 
 function handleChangeLang(val) {
@@ -1139,17 +369,7 @@ window.addEventListener('drop', async (e) => {
     UI.overlay.style.display = 'none';
     AppState.isInternalDragging = false;
     if (e.dataTransfer.files.length > 0) {
-        const hadResults = AppState.splitResults.length > 0;
-        UI.setStatus(AppState.lang.statusProcessing, true);
-        resetPlaceholderState();
-        const importedEntries = await addFilesToQueue(e.dataTransfer.files, (msg) => UI.setStatus(msg, true), (err) => UI.setStatus(formatUiError(err)));
-        UI.renderFileList();
-        UI.renderPlaceholderGrid();
-        if (hadResults) {
-            invalidateResultsIfNeeded(AppState.lang.resultsCleared);
-        }
-        await previewImportedFiles(importedEntries || [], hadResults);
-        if (AppState.activePreview.kind === 'empty') UI.setStatus('');
+        await importPdfFiles(e.dataTransfer.files);
     }
 });
 

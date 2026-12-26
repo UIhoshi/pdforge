@@ -1,39 +1,29 @@
 /**
  * MANDATORY LOGIC GATE
- * Read AGENTS.md and README.md before changing electron bootstrap files.
+ *
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  */
-const fs = require('fs');
-const path = require('path');
-const { ipcRenderer } = require('electron');
-const { getRuntimePreset } = require('./runtime-presets.cjs');
+const { contextBridge, ipcRenderer } = require('electron');
 
-const presetKey = process.env.PDF_RUNTIME_PRESET || 'windows-exe';
-const runtimePreset = getRuntimePreset(presetKey);
+const runtimePreset = ipcRenderer.sendSync('desktop:get-runtime-preset');
 
-window.__PDF_RUNTIME__ = Object.assign({}, window.__PDF_RUNTIME__, runtimePreset);
+contextBridge.exposeInMainWorld('__PDF_RUNTIME__', runtimePreset);
 
-function normalizeFilePayload(filePath) {
-    const bytes = fs.readFileSync(filePath);
-    return {
-        path: filePath,
-        name: path.basename(filePath),
-        bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-    };
-}
-
-window.__PDF_DESKTOP_API__ = {
+contextBridge.exposeInMainWorld('__PDF_DESKTOP_API__', {
     async getLaunchFiles() {
-        const paths = await ipcRenderer.invoke('desktop:get-launch-files');
-        return Array.isArray(paths) ? paths.map(normalizeFilePayload) : [];
+        const files = await ipcRenderer.invoke('desktop:get-launch-files');
+        return Array.isArray(files) ? files : [];
     },
     async getLocale() {
         return ipcRenderer.invoke('desktop:get-locale');
     },
     onOpenFiles(callback) {
         if (typeof callback !== 'function') return () => {};
-        const listener = (_event, paths) => {
-            const files = Array.isArray(paths) ? paths.map(normalizeFilePayload) : [];
-            callback(files);
+        const listener = (_event, files) => {
+            callback(Array.isArray(files) ? files : []);
         };
         ipcRenderer.on('desktop-open-files', listener);
         return () => ipcRenderer.removeListener('desktop-open-files', listener);
@@ -41,4 +31,4 @@ window.__PDF_DESKTOP_API__ = {
     async setDefaultPdfHandler() {
         return ipcRenderer.invoke('desktop:set-default-pdf');
     }
-};
+});

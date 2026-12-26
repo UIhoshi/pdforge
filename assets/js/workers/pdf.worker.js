@@ -1,13 +1,13 @@
 /**
  * MANDATORY LOGIC GATE
- * 
- * Before making changes here, read `AGENTS.md` and `README.md` first.
- * Then follow the repository-declared logic entry chain (L1/L2/L3).
  *
- * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or 
- * complex features without explicit L1-level architectural approval.
+ * Read `AGENTS.md` and `README.md` before making changes here.
+ * Before every new coding round, determine whether this task extends the previous round.
+ * If not, explicitly ask whether to forget/compress context first.
+ * This is a blocking gate; do not begin implementation before it is complete.
  *
- * Do not start implementation before the startup loop is complete.
+ * This is a LIGHTWEIGHT tool. Do not introduce external dependencies or
+ * complex features without explicit architectural approval.
  */
 
 globalThis.PDF_WORKER_SOURCE = String.raw`/**
@@ -105,7 +105,7 @@ function createPdfEngineRegistry() {
     const engines = new Map();
     const pdfLibEngine = createPdfLibBrowserEngine();
     engines.set(pdfLibEngine.key, pdfLibEngine);
-    let activeKey = pdfLibEngine.key;
+    const activeKey = pdfLibEngine.key;
 
     function ensureEngineExists(engineKey) {
         if (!engines.has(engineKey)) {
@@ -141,16 +141,6 @@ function createPdfEngineRegistry() {
 
         getActiveInfo() {
             return this.getActiveEngine().info;
-        },
-
-        setActiveEngine(engineKey) {
-            ensureEngineExists(engineKey);
-            activeKey = engineKey;
-            return this.getActiveInfo();
-        },
-
-        hasEngine(engineKey) {
-            return engines.has(engineKey);
         }
     };
 }
@@ -255,12 +245,6 @@ function parseSplitGroups(str, max) {
     });
 }
 
-function excludeIndices(indices, deleteExpression, max) {
-    if (!deleteExpression) return indices.slice();
-    const excluded = new Set(parseRangeExpression(deleteExpression, max));
-    return indices.filter(function (index) { return !excluded.has(index); });
-}
-
 function buildResultPayload(pageInfos, bytes, name, fileName) {
     return {
         name: name,
@@ -348,31 +332,10 @@ function buildDefaultPageEntries(files) {
     return entries;
 }
 
-function buildAtomicPageEntries(mode, files, pageOrderMap) {
-    if (mode === 'split') {
-        const source = files[0];
-        if (!source) return [];
-        const sourceEntries = buildDefaultPageEntries([source]);
-        if (!pageOrderMap.length) return sourceEntries;
+function reorderAtomicEntries(entries, pageOrderMap) {
+    if (!pageOrderMap.length) return entries;
 
-        const map = new Map(sourceEntries.map(function (entry) {
-            return [entry.fileId + ':' + entry.pageIndex, entry];
-        }));
-        const ordered = [];
-        pageOrderMap.forEach(function (entry) {
-            const key = entry.fileId + ':' + entry.pageIndex;
-            if (map.has(key)) {
-                ordered.push(map.get(key));
-                map.delete(key);
-            }
-        });
-        return ordered.concat(Array.from(map.values()));
-    }
-
-    const defaultEntries = buildDefaultPageEntries(files);
-    if (!pageOrderMap.length) return defaultEntries;
-
-    const map = new Map(defaultEntries.map(function (entry) {
+    const map = new Map(entries.map(function (entry) {
         return [entry.fileId + ':' + entry.pageIndex, entry];
     }));
     const ordered = [];
@@ -386,12 +349,25 @@ function buildAtomicPageEntries(mode, files, pageOrderMap) {
     return ordered.concat(Array.from(map.values()));
 }
 
-function applyDeleteExpressionToAtomicEntries(entries, deleteExpression) {
+function buildAtomicPageEntries(mode, files, pageOrderMap) {
+    if (mode === 'split') {
+        const source = files[0];
+        if (!source) return [];
+        return reorderAtomicEntries(buildDefaultPageEntries([source]), pageOrderMap);
+    }
+    return reorderAtomicEntries(buildDefaultPageEntries(files), pageOrderMap);
+}
+
+function applyDeleteExpressionToAtomicEntries(entries, deleteExpression, files) {
     if (!deleteExpression) return entries.slice();
+    const filePageCounts = new Map((files || []).map(function (file) {
+        return [file.id, file.pages || 0];
+    }));
     const cache = new Map();
     return entries.filter(function (entry) {
         if (!cache.has(entry.fileId)) {
-            cache.set(entry.fileId, new Set(parseRangeExpression(deleteExpression, Number.MAX_SAFE_INTEGER)));
+            const pageCount = filePageCounts.get(entry.fileId) || 0;
+            cache.set(entry.fileId, new Set(parseRangeExpression(deleteExpression, pageCount)));
         }
         return !cache.get(entry.fileId).has(entry.pageIndex);
     });
@@ -472,7 +448,8 @@ self.onmessage = async function (e) {
 
                     const atomicEntries = applyDeleteExpressionToAtomicEntries(
                         buildAtomicPageEntries('merge', workerFileQueue, normalizedPageOrderMap),
-                        deletePages
+                        deletePages,
+                        workerFileQueue
                     );
                     const filteredAtomicEntries = applyExcludedPageKeys(atomicEntries, normalizedExcludedPageKeys);
 
@@ -498,7 +475,8 @@ self.onmessage = async function (e) {
                     const srcDoc = await ActivePdfEngine.loadQueuedSource(srcFile);
                     const atomicEntries = applyDeleteExpressionToAtomicEntries(
                         buildAtomicPageEntries('split', [srcFile], normalizedPageOrderMap),
-                        deletePages
+                        deletePages,
+                        [srcFile]
                     );
                     const filteredAtomicEntries = applyExcludedPageKeys(atomicEntries, normalizedExcludedPageKeys);
                     const max = filteredAtomicEntries.length;

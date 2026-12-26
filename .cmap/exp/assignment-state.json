@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "active_role": 1,
+  "active_packs": [
+    "code-refinement-core"
+  ],
+  "skipped_gaps": [
+    "stack:electron-desktop"
+  ],
+  "decisions": [
+    {
+      "status": "explicitly_skipped",
+      "role": 1,
+      "packs": [
+        "code-refinement-core"
+      ],
+      "skip_gaps": [
+        "stack:electron-desktop"
+      ],
+      "reason": "User confirmed skipping electron-desktop experience pack gap; applying code-refinement-core and explicit Electron security/IPC hardening",
+      "ts": "2026-12-26T23:09:44.163Z"
+    }
+  ],
+  "promotion_candidates": [],
+  "updated_at": "2026-12-26T23:09:44.164Z"
+}

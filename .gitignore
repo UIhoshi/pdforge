@@ -3,12 +3,11 @@ dist-electron/
 release-staging/
 tmp-preview.pdf
 tmp-preview-decrypt.pdf
-AGENTS.md
-L1_STATUS_BLUEPRINT.md
-L2_ARCH_DESIGN.md
-L3_FUNCTION_REGISTRY.md
+.cmap/index.json
+.cmap/rendered-md/
+.specify/
+.agentlogic-backup/
 PACKAGING_NOTES.md
 PACKAGING_TARGET_MATRIX.md
 RUNTIME_PROFILE.md
 TESTING.md
-tasks/
